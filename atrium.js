@@ -1,0 +1,456 @@
+// ripped from web-druid crow connection
+class atriumConnection {
+    constructor() {
+        this.port = null;
+        this.reader = null;
+        this.writer = null;
+        this.isConnected = false;
+        this.readableStreamClosed = null;
+        this.writableStreamClosed = null;
+        this.onDataReceived = null;
+        this.onConnectionChange = null;
+        this.lineBuffer = ''; // Buffer for incomplete lines
+
+        // Mirrors monome/druid's serial quirk workaround: when a write lands
+        // exactly on a 64-byte boundary, append an extra newline.
+        this._textEncoder = new TextEncoder();
+    }
+
+    async connect() {
+        try {
+            this.port = await navigator.serial.requestPort({
+                filters: [{ usbVendorId: 0xCAFE, usbProductId: 0x52A4 }]
+            });
+
+            await this.port.open({ 
+                baudRate: 115200,
+                dataBits: 8,
+                stopBits: 1,
+                parity: 'none',
+                flowControl: 'none'
+            });
+
+            this.isConnected = true;
+            
+            const textDecoder = new TextDecoderStream();
+            this.readableStreamClosed = this.port.readable.pipeTo(textDecoder.writable);
+            this.reader = textDecoder.readable.getReader();
+
+            const textEncoder = new TextEncoderStream();
+            this.writableStreamClosed = textEncoder.readable.pipeTo(this.port.writable);
+            this.writer = textEncoder.writable.getWriter();
+
+            this.startReading();
+
+            if (this.onConnectionChange) {
+                this.onConnectionChange(true);
+            }
+
+            return true;
+        } catch (error) {
+            console.error('Connection error:', error);
+            if (this.onConnectionChange) {
+                this.onConnectionChange(false, error.message);
+            }
+            return false;
+        }
+    }
+
+    async startReading() {
+        try {
+            while (this.isConnected) {
+                const { value, done } = await this.reader.read();
+                if (done) break;
+                if (value) {
+                    console.log("got line from atrium: ", value);
+                }
+                if (value && this.onDataReceived) {
+                    // Add to buffer
+                    this.lineBuffer += value;
+                    
+                    // Process complete lines (ending with \n)
+                    let newlineIndex;
+                    while ((newlineIndex = this.lineBuffer.indexOf('\n')) !== -1) {
+                        const line = this.lineBuffer.substring(0, newlineIndex);
+                        this.lineBuffer = this.lineBuffer.substring(newlineIndex + 1);
+                        
+                        if (line) {
+                            this.onDataReceived(line);
+                        }
+                    }
+                }
+            }
+        } catch (error) {
+            console.error('Read error:', error);
+            if (this.isConnected) {
+                // Close streams but keep port reference
+                this.isConnected = false;
+                this.shouldReconnect = false;
+                
+                if (this.reader) {
+                    await this.reader.cancel().catch(() => {});
+                }
+                if (this.writer) {
+                    await this.writer.close().catch(() => {});
+                }
+                
+                this.reader = null;
+                this.writer = null;
+                this.lineBuffer = ''; // Clear buffer on disconnect
+                
+                if (this.port) {
+                    await this.port.close().catch(() => {});
+                    this.port = null;
+                }
+                
+                if (this.onConnectionChange) {
+                    this.onConnectionChange(false, 'device disconnected. please reconnect > ' );
+                }
+            }
+        }
+    }
+
+    async write(data) {
+        if (!this.isConnected || !this.writer) {
+            throw new Error('Not connected');
+        }
+        
+        try {
+            let payload = String(data);
+            const byteLen = this._textEncoder.encode(payload).length;
+            if (byteLen % 64 === 0) {
+                payload += '\n';
+            }
+
+            await this.writer.write(payload);
+        } catch (error) {
+            console.error('Write error:', error);
+            throw error;
+        }
+    }
+
+    async writeLine(line) {
+        await this.write(line + '\r\n');
+    }
+
+    async disconnect() {
+        this.isConnected = false;
+
+        if (this.reader) {
+            await this.reader.cancel().catch(() => {});
+            await this.readableStreamClosed.catch(() => {});
+        }
+
+        if (this.writer) {
+            await this.writer.close().catch(() => {});
+            await this.writableStreamClosed.catch(() => {});
+        }
+
+        if (this.port) {
+            await this.port.close().catch(() => {});
+        }
+
+        this.port = null;
+        this.reader = null;
+        this.writer = null;
+
+        if (this.onConnectionChange) {
+            this.onConnectionChange(false);
+        }
+    }
+}
+
+class AtriumManagerApp {
+    constructor() {
+        this.atrium = new atriumConnection();
+        this.atrium.onConnectionChange = (connected, error) => {
+            this._updateConnectionUI(connected, error);
+        };
+        this.atrium.onDataReceived = (line) => {
+            this._handleSerialData(line);
+        };
+
+        this.connectBtn = document.getElementById('atriumConnectionBtn');
+
+        this.tabButtons = Array.from(
+            document.querySelectorAll('.tab-btn')
+        );
+        this.tabPanes = Array.from(
+            document.querySelectorAll('.tab-pane')
+        );
+
+        // TODO: verify settings API
+        this.bbdSelect = document.getElementById('bbd');
+        this.touchplateSelect = document.getElementById('touchplate');
+        this.saveSettingsBtn = document.getElementById('saveSettingsBtn');
+
+        this.presetDownloadButtons = Array.from(
+            document.querySelectorAll('.preset-download-btn')
+        );
+
+        this.presetUploadButtons = Array.from(
+            document.querySelectorAll('.preset-upload-btn')
+        );
+
+        // hidden file upload to be reused for each preset
+        this.presetFileInput = document.createElement('input');
+        this.presetFileInput.type = 'file';
+        this.presetFileInput.accept = '.lua';
+        this.presetFileInput.style.display = 'none';
+        document.body.appendChild(this.presetFileInput);
+
+        // keep track of the current preset index that's being downloaded
+        this.pendingDownloadPreset = null;
+        // the current index being uploaded
+        this.pendingUploadPreset = null
+        // preset built line by line while downloading
+        this.tempPreset = '';
+
+        this._bindTabEvents();
+        this._bindSettingsEvents();
+        this._bindPresetEvents();
+        this._bindConnectionEvents();
+    }
+
+
+    _bindTabEvents() {
+        this.tabButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                this.switchTab(btn.dataset.tab);
+            });
+        });
+    }
+
+    switchTab(tabId) {
+        this.tabButtons.forEach(btn => {
+            btn.classList.toggle('active',btn.dataset.tab === tabId);
+        });
+
+        this.tabPanes.forEach(pane => {
+            pane.classList.toggle('active', pane.id === tabId);
+        });
+    }
+
+    _bindConnectionEvents() {
+        if (!this.connectBtn) return;
+
+        this.connectBtn.addEventListener('click', async () => {
+            if (this.atrium.isConnected) {
+                await this.atrium.disconnect();
+            } else {
+                await this.atrium.connect();
+            }
+        });
+    }
+
+    _updateConnectionUI(connected, error) {
+        if (!this.connectBtn) return;
+
+        if (connected) {
+          this.connectBtn.textContent = 'connected';
+          this.connectBtn.classList.add('connected');
+        } else {
+          this.connectBtn.textContent = 'connect';
+          this.connectBtn.classList.remove('connected');
+
+          if (error) {
+            console.warn('atrium connection error:', error);
+          }
+        }
+    }
+
+    _bindSettingsEvents() {
+        if (!this.saveSettingsBtn) return;
+
+        this.saveSettingsBtn.addEventListener('click', () => {
+            this.saveSettingsToAtrium();
+        });
+    }
+
+    async saveSettingsToAtrium() {
+        if (!this.atrium.isConnected) return;
+
+        const settings = this._collectSettings();
+        const command = this._serializeSettings(settings);
+
+        try {
+            await this.atrium.writeLine(`print('${command}')`);
+            console.log('Settings sent to device:', settings);
+        } catch (err) {
+            console.error('Error sending settings:', err);
+        }
+    }
+
+    _collectSettings() {
+        return {
+            bbd: this.bbdSelect?.value,
+            touchplate: this.touchplateSelect?.value,
+        };
+    } 
+
+    _serializeSettings(settings) {
+        const cmd = Object.entries(settings)
+            .filter(([, v]) => v != null)
+            .map(([k, v]) => `${k}=${v}`)
+            .join(' ');
+
+        return cmd;
+    }
+
+    _bindPresetEvents() {
+        this.presetDownloadButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const presetNumber = btn.dataset.preset;
+                this.downloadPreset(presetNumber);
+            });
+        });
+        this.presetUploadButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const presetNumber = btn.dataset.preset;
+                this._selectPresetFile(presetNumber);
+            });
+        });
+
+        this.presetFileInput.addEventListener('change', () => {
+            this._handlePresetFileSelected();
+        });
+    }
+
+    async downloadPreset(presetNumber) {
+      if (!this.atrium.isConnected) {
+        return;
+      }
+
+      // save the preset we're operating on
+      this.pendingDownloadPreset = presetNumber;
+
+      try {
+        // TODO: dunno what the preset command is, ^^p0, ^^p1...?
+        await this.atrium.write(`^^p${presetNumber}`);
+        // once the atrium command is written, _handleSerialData will actually read the preset...
+      } catch (err) {
+        // TODO: error handling, both here and in _handleSerialData
+        console.error('preset download failed:', err);
+        this.pendingDownloadPreset = null;
+      }
+    }
+
+    _handleSerialData(data) {
+        const line = data.replace(/\r/g, '');
+        if (!line) return;
+        
+        // we're handling a preset download...
+        if (this.pendingDownloadPreset) {
+            if (line.includes('^^p')) {
+                // strip off ^^pN
+                line.replace(/^\^\^p\d+\s?/, '');
+                this.tempPreset += line;
+                return;
+            }
+            // we already started making the new preset, so just add onto it...
+            if (this.tempPreset) {
+                // done condition:
+                if (line.includes('^^u')) {
+                    line.replace(/^\^\^u\s?/, '');
+                    tempPreset += line;
+                    // done assembling the preset, so then...
+                    const presetNumber = this.pendingDownloadPreset;
+                    this._downloadFile(
+                        `preset_${presetNumber}.lua`,
+                        tempPreset
+                    );
+                    // free the pending preset so we can download another.
+                    // TODO: ensure this gets reset, somehow, if the download fails? make sure it does not ever deadlock here.
+                    this.pendingDownloadPreset = null;
+                    return;
+                }
+                // no ^^u, so still part of the preset, just add it.
+                tempPreset += line;
+            }
+
+          // TODO: batch download...
+            // this.zip.file(`preset_${presetNumber}.lua`, line);
+            // this.zip.generateAsync({ type: "blob" })
+            //   .then((content) => {
+            //     const a = document.createElement("a");
+            //     const url = URL.createObjectURL(content);
+            //     a.href = url;
+            //     a.download = "presets.zip";
+            //     a.click();
+            //     URL.revokeObjectURL(url);
+            //   });
+        } else {
+            // handle other serial output here.
+            return;
+        }
+    }
+
+    _downloadFile(filename, content) {
+        const blob = new Blob([content], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    _selectPresetFile(presetNumber) {
+        if (!this.atrium.isConnected) {
+            return;
+        }
+
+        this.pendingUploadPreset = presetNumber;
+        this.presetFileInput.value = '';
+        this.presetFileInput.click();
+    }
+
+    _handlePresetFileSelected() {
+        const file = this.presetFileInput.files[0];
+        if (!file || !this.pendingUploadPreset) return;
+
+        const reader = new FileReader();
+
+        reader.onload = async () => {
+            const text = reader.result;
+
+            try {
+                const lines = text.split(/\r?\n/);
+                await this.atrium.write("^^s");
+                await this.delay(200);
+                for (const line of lines) {
+                    console.log(`line: ${line}`);
+                    await this.atrium.writeLine(line);
+                    await this.delay(1);
+                }
+                await this.delay(100);
+                await this.atrium.write("^^w");
+                console.log(
+                    `uploaded preset ${this.pendingUploadPreset}`,
+                    text
+                );
+            } catch (err) {
+                console.error('preset upload error:', err);
+            } finally {
+                this.pendingUploadPreset = null;
+            }
+        };
+
+        reader.readAsText(file);
+    }
+
+    delay(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  console.log('hello world...');
+
+  window.app = new AtriumManagerApp();
+});
+

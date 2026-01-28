@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>atrium manager</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="header-left">
+                <div class="title-pill">
+                    <h1>atrium manager</h1>
+                </div>
+            </div>
+            <div class="header-right">
+              <button
+                id="atriumConnectionBtn"
+                class="repl-connection-btn"
+              >
+                connect
+              </button>
+            </div>
+        </header>
+
+    <div class="workspace device-manager">
+
+        <div class="tab-bar">
+            <button class="tab-btn" data-tab="settingsTab">Settings</button>
+            <button class="tab-btn" data-tab="presetsTab">Presets</button>
+            <button class="tab-btn" data-tab="firmwareTab">Firmware update</button>
+        </div>
+
+        <div class="tab-content">
+            <div class="tab-pane" id="settingsTab">
+                <div class="settings-list">
+                    <div class="setting-item">
+                        <label>BBD filter</label>
+                        <select id="bbd">
+                            <option value="normal">normal</option>
+                            <option value="filtered">filtered</option>
+                            <option value="none">none</option>
+                        </select>
+                    </div>
+
+                    <div class="setting-item">
+                        <label>Touchplate sensitivity</label>
+                        <select id="touchplate">
+                            <option value="normal">normal</option>
+                            <option value="sensitive">sensitive</option>
+                            <option value="hypersensitive">hypersensitive</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="settings-footer">
+                    <button id="saveSettingsBtn" class="toolbar-btn">save to atrium</button>
+                </div>
+            </div>
+
+            <div class="tab-pane" id="presetsTab">
+                <div class="presets-list">
+                    <div class="preset-item">
+                        <span>Preset 1</span>
+                        <div class="preset-actions">
+                            <button class="preset-download-btn" data-preset="1">download</button>
+                            <button class="preset-upload-btn" data-preset="1">upload</button>
+                        </div>
+                    </div>
+                    <div class="preset-item">
+                        <span>Preset 2</span>
+                        <div class="preset-actions">
+                            <button class="preset-download-btn" data-preset="2">download</button>
+                            <button class="preset-upload-btn" data-preset="2">upload</button>
+                        </div>
+                    </div>
+                    <div class="preset-item">
+                        <span>Preset 3</span>
+                        <div class="preset-actions">
+                            <button class="preset-download-btn" data-preset="3">download</button>
+                            <button class="preset-upload-btn" data-preset="3">upload</button>
+                        </div>
+                    </div>
+                    <div class="preset-item">
+                        <span>Preset 4</span>
+                        <div class="preset-actions">
+                            <button class="preset-download-btn" data-preset="4">download</button>
+                            <button class="preset-upload-btn" data-preset="4">upload</button>
+                        </div>
+                    </div>  
+                    <div class="preset-item">
+                        <span>Preset 5</span>
+                        <div class="preset-actions">
+                            <button class="preset-download-btn" data-preset="5">download</button>
+                            <button class="preset-upload-btn" data-preset="5">upload</button>
+                        </div>
+                    </div>
+                    <div class="presets-footer">
+                        <button id="downloadAllPresetsBtn" class="tab-btn">
+                            download all presets TODO
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane" id="firmwareTab">
+                <div class="firmware-panel">
+                    <!-- TODO: link up to dfu util, but check if a DFU device is already plugged in before trying to do any serial stuff? -->
+                    <button id="selectFirmwareBtn" class="toolbar-btn">Select firmware file</button>
+                    <button id="startFirmwareBtn" class="toolbar-btn" disabled>Start update</button>
+                    <textarea
+                      id="firmwareLog"
+                      class="firmware-log"
+                      readonly
+                      placeholder="foobarbaz"
+                    ></textarea>
+                </div>
+            </div>
+        </div>    
+    </div>
+    <script src="atrium.js"></script>
+    <!-- <script src="dfu.js"></script>   -->
+    <!-- <script src="dfuse.js"></script> -->
+    <!-- <script src="dfu-util.js"></script> -->
+    <script src="jszip.min.js"></script>
+</body>
+</html>
+

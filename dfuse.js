@@ -1,0 +1,406 @@
+/* dfu.js must be included before dfuse.js */
+
+var dfuse = {};
+
+(function() {
+    'use strict';
+
+    dfuse.GET_COMMANDS = 0x00;
+    dfuse.SET_ADDRESS = 0x21;
+    dfuse.ERASE_SECTOR = 0x41;
+
+    dfuse.Device = function(device, settings) {
+        dfu.Device.call(this, device, settings);
+        this.memoryInfo = null;
+        this.startAddress = NaN;
+        if (settings.name) {
+            this.memoryInfo = dfuse.parseMemoryDescriptor(settings.name);
+        }
+    }
+
+    dfuse.Device.prototype = Object.create(dfu.Device.prototype);
+    dfuse.Device.prototype.constructor = dfuse.Device;
+
+    dfuse.parseMemoryDescriptor = function(desc) {
+        const nameEndIndex = desc.indexOf("/");
+        if (!desc.startsWith("@") || nameEndIndex == -1) {
+            throw `Not a DfuSe memory descriptor: "${desc}"`;
+        }
+
+        const name = desc.substring(1, nameEndIndex).trim();
+        const segmentString = desc.substring(nameEndIndex);
+
+        let segments = [];
+
+        const sectorMultipliers = {
+            ' ': 1,
+            'B': 1,
+            'K': 1024,
+            'M': 1048576
+        };
+
+        let contiguousSegmentRegex = /\/\s*(0x[0-9a-fA-F]{1,8})\s*\/(\s*[0-9]+\s*\*\s*[0-9]+\s?[ BKM]\s*[abcdefg]\s*,?\s*)+/g;
+        let contiguousSegmentMatch;
+        while (contiguousSegmentMatch = contiguousSegmentRegex.exec(segmentString)) {
+            let segmentRegex = /([0-9]+)\s*\*\s*([0-9]+)\s?([ BKM])\s*([abcdefg])\s*,?\s*/g;
+            let startAddress = parseInt(contiguousSegmentMatch[1], 16);
+            let segmentMatch;
+            while (segmentMatch = segmentRegex.exec(contiguousSegmentMatch[0])) {
+                let segment = {}
+                let sectorCount = parseInt(segmentMatch[1], 10);
+                let sectorSize = parseInt(segmentMatch[2]) * sectorMultipliers[segmentMatch[3]];
+                let properties = segmentMatch[4].charCodeAt(0) - 'a'.charCodeAt(0) + 1;
+                segment.start = startAddress;
+                segment.sectorSize = sectorSize;
+                segment.end = startAddress + sectorSize * sectorCount;
+                segment.readable = (properties & 0x1) != 0;
+                segment.erasable = (properties & 0x2) != 0;
+                segment.writable = (properties & 0x4) != 0;
+                segments.push(segment);
+
+                startAddress += sectorSize * sectorCount;
+            }
+        }
+
+        return {"name": name, "segments": segments};
+    };
+
+    dfuse.Device.prototype.dfuseCommand = async function(command, param, len) {
+        if (typeof param === 'undefined' && typeof len === 'undefined') {
+            param = 0x00;
+            len = 1;
+        }
+
+        const commandNames = {
+            0x00: "GET_COMMANDS",
+            0x21: "SET_ADDRESS",
+            0x41: "ERASE_SECTOR"
+        };
+
+        let payload = new ArrayBuffer(len + 1);
+        let view = new DataView(payload);
+        view.setUint8(0, command);
+        if (len == 1) {
+            view.setUint8(1, param);
+        } else if (len == 4) {
+            view.setUint32(1, param, true);
+        } else {
+            throw "Don't know how to handle data of len " + len;
+        }
+
+        try {
+            await this.download(payload, 0);
+        } catch (error) {
+            throw "Error during special DfuSe command " + commandNames[command] + ":" + error;
+        }
+
+        let status = await this.poll_until(state => (state != dfu.dfuDNBUSY));
+        if (status.status != dfu.STATUS_OK) {
+            throw "Special DfuSe command " + commandName + " failed";
+        }
+    };
+
+    dfuse.Device.prototype.getSegment = function(addr) {
+        if (!this.memoryInfo || ! this.memoryInfo.segments) {
+            throw "No memory map information available";
+        }
+
+        for (let segment of this.memoryInfo.segments) {
+            if (segment.start <= addr && addr < segment.end) {
+                return segment;
+            }
+        }
+
+        return null;
+    };
+
+    dfuse.Device.prototype.getSectorStart = function(addr, segment) {
+        if (typeof segment === 'undefined') {
+            segment = this.getSegment(addr);
+        }
+
+        if (!segment) {
+            throw `Address ${addr.toString(16)} outside of memory map`;
+        }
+
+        const sectorIndex = Math.floor((addr - segment.start)/segment.sectorSize);
+        return segment.start + sectorIndex * segment.sectorSize;
+    };
+
+    dfuse.Device.prototype.getSectorEnd = function(addr, segment) {
+        if (typeof segment === 'undefined') {
+            segment = this.getSegment(addr);
+        }
+
+        if (!segment) {
+            throw `Address ${addr.toString(16)} outside of memory map`;
+        }
+
+        const sectorIndex = Math.floor((addr - segment.start)/segment.sectorSize);
+        return segment.start + (sectorIndex + 1) * segment.sectorSize;
+    };
+
+    dfuse.Device.prototype.getFirstWritableSegment = function() {
+        if (!this.memoryInfo || ! this.memoryInfo.segments) {
+            throw "No memory map information available";
+        }
+
+        for (let segment of this.memoryInfo.segments) {
+            if (segment.writable) {
+                return segment;
+            }
+        }
+
+        return null;
+    };
+
+    dfuse.Device.prototype.getMaxReadSize = function(startAddr) {
+        if (!this.memoryInfo || ! this.memoryInfo.segments) {
+            throw "No memory map information available";
+        }
+
+        let numBytes = 0;
+        for (let segment of this.memoryInfo.segments) {
+            if (segment.start <= startAddr && startAddr < segment.end) {
+                // Found the first segment the read starts in
+                if (segment.readable) {
+                    numBytes += segment.end - startAddr;
+                } else {
+                    return 0;
+                }
+            } else if (segment.start == startAddr + numBytes) {
+                // Include a contiguous segment
+                if (segment.readable) {
+                    numBytes += (segment.end - segment.start);
+                } else {
+                    break;
+                }
+            }
+        }
+
+        return numBytes;
+    };
+
+    dfuse.Device.prototype.erase = async function(startAddr, length) {
+        let segment = this.getSegment(startAddr);
+        let addr = this.getSectorStart(startAddr, segment);
+        const endAddr = this.getSectorEnd(startAddr + length - 1);
+        this.logInfo(`STARTING ERASE: ${length} from ${startAddr.toString(16)} to ${endAddr.toString(16)}`)
+        let bytesErased = 0;
+        const bytesToErase = endAddr - addr;
+        if (bytesToErase > 0) {
+            this.logProgress(bytesErased, bytesToErase);
+        }
+
+        while (addr < endAddr) {
+            if (segment.end <= addr) {
+                segment = this.getSegment(addr);
+            }
+            if (!segment.erasable) {
+                // Skip over the non-erasable section
+                bytesErased = Math.min(bytesErased + segment.end - addr, bytesToErase);
+                addr = segment.end;
+                this.logProgress(bytesErased, bytesToErase);
+                continue;
+            }
+            const sectorIndex = Math.floor((addr - segment.start)/segment.sectorSize);
+            const sectorAddr = segment.start + sectorIndex * segment.sectorSize;
+            this.logInfo(`Erasing ${segment.sectorSize}B at 0x${sectorAddr.toString(16)}`);
+            await this.dfuseCommand(dfuse.ERASE_SECTOR, sectorAddr, 4);
+            addr = sectorAddr + segment.sectorSize;
+            bytesErased += segment.sectorSize;
+            this.logProgress(bytesErased, bytesToErase);
+        }
+    };
+
+    // cribbed from the pydfu implementation
+    // could do with some better error checking!!
+    function parseDfuFile(buffer) {
+        const dataView = new DataView(buffer);
+        const bytes = new Uint8Array(buffer);
+
+        let offset = 0;
+        // helper methods to read and move through the buffer at the same time.
+        const readUInt8  = () => dataView.getUint8(offset++);
+        const readUInt16 = () => { const v = dataView.getUint16(offset, true); offset += 2; return v; };
+        const readUInt32 = () => { const v = dataView.getUint32(offset, true); offset += 4; return v; };
+        const readString = (len) => {
+            const slice = bytes.slice(offset, offset + len);
+            offset += len;
+            const str = new TextDecoder("utf-8").decode(slice);
+            return str.split("\0", 1)[0];
+        };
+
+        // dfu prefix
+        //   5s  char[5]     signature   "DfuSe"
+        //   B   uint8_t     version     1
+        //   I   uint32_t    size        Size of the DFU file (not including suffix)
+        //   B   uint8_t     targets     Number of targets
+        const signature = readString(5);
+        const version = readUInt8();
+        const size = readUInt32();
+        const targets = readUInt8();
+
+        if (signature !== "DfuSe") {
+            console.log("not a dfuse file...?");
+            return null;
+        }
+
+        const elements = [];
+
+        for (let targetIdx = 0; targetIdx < targets; targetIdx++) {
+            // image prefix
+            //   6s      char[6]     signature   "Target"
+            //   B       uint8_t     altsetting
+            //   I       uint32_t    named       bool indicating if a name was used
+            //   255s    char[255]   name        name of the target
+            //   I       uint32_t    size        size of image (not incl prefix)
+            //   I       uint32_t    elements    Number of elements in the image        
+            const imgSig = readString(6);
+            const altSetting = readUInt8();
+            const named = readUInt32();
+            const name =  (named == 1) ? readString(255) : ""; // ??????maybe we should still read if there's no name...?
+            const targetSize = readUInt32();
+            const targetElements = readUInt32();
+
+            if (imgSig !== "Target") {
+                console.log("not a target...?");
+                return null;
+            }
+
+            const targetStart = offset;
+            const targetEnd = offset + targetSize;
+            let targetOffset = 0;
+
+            for (let elemIdx = 0; elemIdx < targetElements; elemIdx++) {
+                // decode target prefix
+                // both address and size are uint32_t
+                const addr = new DataView(buffer, targetStart + targetOffset, 4).getUint32(0, true);
+                const size = new DataView(buffer, targetStart + targetOffset + 4, 4).getUint32(0, true);
+                targetOffset += 8;
+
+                const data = bytes.slice(targetStart + targetOffset, targetStart + targetOffset + size);
+                targetOffset += size;
+
+                elements.push({ num: elemIdx, addr, size, data });
+            }
+
+            offset = targetEnd;
+        }
+        return elements;
+    }
+
+dfuse.Device.prototype.do_download = async function(xfer_size, data, manifestationTolerant) {
+    if (!this.memoryInfo || !this.memoryInfo.segments) {
+        throw "No memory map available";
+    }
+
+    const elements = parseDfuFile(data);
+    if (!elements || elements.length === 0) {
+        throw "No elements found in DFU file";
+    }
+
+    this.logInfo("Starting update -- do not disconnect Atrium or close this page.");
+
+    const expected_size = elements.reduce((accumulator, element) => accumulator + element.size, 0);
+
+    this.logInfo("Erasing memory");
+
+    for (const elem of elements) {
+        const segment = this.getSegment(elem.addr);
+        if (!segment) {
+            this.logError(`Element address 0x${elem.addr.toString(16)} outside of memory map bounds`);
+            continue;
+        }
+        await this.erase(elem.addr, elem.size);
+        this.logInfo(`Erased region at 0x${elem.addr.toString(16)}, size ${elem.size}`);
+    }
+
+    this.logInfo("Copying data from browser to Atrium");
+
+    let bytes_sent_total = 0;
+
+    for (const elem of elements) {
+        const startAddress = elem.addr;
+        const elementData = elem.data;
+        const elementSize = elem.size;
+
+        this.logInfo(`Writing element ${elem.num}: address=0x${startAddress.toString(16)}, size=${elementSize}`);
+
+        let address = startAddress;
+        let bytes_sent = 0;
+
+        while (bytes_sent < elementSize) {
+            const bytes_left = elementSize - bytes_sent;
+            const chunk_size = Math.min(bytes_left, xfer_size);
+
+            let bytes_written = 0;
+            let dfu_status;
+            try {
+                await this.dfuseCommand(dfuse.SET_ADDRESS, address, 4);
+                this.logDebug(`Set address to 0x${address.toString(16)}`);
+                bytes_written = await this.download(
+                    elementData.slice(bytes_sent, bytes_sent + chunk_size),
+                    2
+                );
+                dfu_status = await this.poll_until_idle(dfu.dfuDNLOAD_IDLE);
+
+                if (dfu_status.status != dfu.STATUS_OK) {
+                    throw `DFU DOWNLOAD failed state=${dfu_status.state}, status=${dfu_status.status}`;
+                }
+
+                this.logDebug(`Wrote ${bytes_written} bytes at 0x${address.toString(16)}`);
+                bytes_sent += bytes_written;
+                bytes_sent_total += bytes_written;
+                address += chunk_size;
+
+                this.logProgress(bytes_sent_total, expected_size);
+            } catch (error) {
+                throw `Error during DfuSe download (element ${elem.num}): ${error}`;
+            }
+        }
+        this.logInfo(`element ${elem.num} done (${bytes_sent} bytes)`);
+    }
+
+    this.logInfo(`${elements.length} elements written (${bytes_sent_total} bytes total)`);
+
+    this.logInfo("Manifesting new firmware");
+    try {
+        await this.dfuseCommand(dfuse.SET_ADDRESS, elements[0].addr, 4);
+        await this.download(new ArrayBuffer(), 0);
+    } catch (error) {
+        throw "Error during DfuSe manifestation: " + error;
+    }
+
+    try {
+        await this.poll_until(state => (state == dfu.dfuMANIFEST));
+    } catch (error) {
+        // mute ControlTransferIn error, since it always fires even if the upload was successful unfortunately.
+        if (!error.includes("ControlTransferIn")) {
+            this.logError(error);
+        }
+    }
+};
+
+    dfuse.Device.prototype.do_upload = async function(xfer_size, max_size) {
+        let startAddress = this.startAddress;
+        if (isNaN(startAddress)) {
+            startAddress = this.memoryInfo.segments[0].start;
+            this.logWarning("Using inferred start address 0x" + startAddress.toString(16));
+        } else if (this.getSegment(startAddress) === null) {
+            this.logWarning(`Start address 0x${startAddress.toString(16)} outside of memory map bounds`);
+        }
+
+        this.logInfo(`Reading up to 0x${max_size.toString(16)} bytes starting at 0x${startAddress.toString(16)}`);
+        let state = await this.getState();
+        if (state != dfu.dfuIDLE) {
+            await this.abortToIdle();
+        }
+        await this.dfuseCommand(dfuse.SET_ADDRESS, startAddress, 4);
+        await this.abortToIdle();
+
+        // DfuSe encodes the read address based on the transfer size,
+        // the block number - 2, and the SET_ADDRESS pointer.
+        return await dfu.Device.prototype.do_upload.call(this, xfer_size, max_size, 2);
+    }
+})();
