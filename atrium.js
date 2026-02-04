@@ -289,9 +289,6 @@ class AtriumManagerApp {
         });
     }
 
-    // just call a lua global operation
-    // settings will be returned as ^^#Z("bbd", "normal") ^^#Z("all", [...])
-    // send settings as gflash()
     // "bbd": "none", "normal", "filtered",
     // "touchplate": "normal", "sensitive", "hyper"
     // "led": "low", "medium", "high"
@@ -328,7 +325,6 @@ class AtriumManagerApp {
             .join('\n');
 
         const init = `--- global settings\nfunction init()\n${cmd}\nend\n\r`
-
         return init;
     }
 
@@ -371,7 +367,7 @@ class AtriumManagerApp {
     }
 
     _handleSerialData(data) {
-        const line = data.replace(/\r/g, '');
+        var line = data.replace(/\r/g, '');
         if (!line) return;
         
         // we're handling a preset download...
@@ -386,8 +382,8 @@ class AtriumManagerApp {
             if (this.tempPreset != null) {
                 // done condition:
                 if (line.includes('^^p')) {
-                    const _line = line.replace(/^\^\^p\s?/, '');
-                    this.tempPreset += _line; //TODO: do we need this? is ^^p guaranteed to always be on its own line?
+                    line = line.replace(/^\^\^p\s?/, '');
+                    this.tempPreset += line; //TODO: do we need this? is ^^p guaranteed to always be on its own line?
                     // done assembling the preset, so then...
                     const presetNumber = this.pendingDownloadPreset;
                     this._downloadFile(
