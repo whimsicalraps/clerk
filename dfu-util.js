@@ -5,63 +5,63 @@ var device = null;
     let serialPort = null;
 
 
-    async function readVersion(port) {
-        const timeoutMs = 1000;
-        const encoder = new TextEncoder();
-        const decoder = new TextDecoder();
+    // async function readVersion(port) {
+    //     const timeoutMs = 1000;
+    //     const encoder = new TextEncoder();
+    //     const decoder = new TextDecoder();
 
-        const writer = port.writable.getWriter();
-        await writer.write(encoder.encode("^^v\n"));
-        writer.releaseLock();
+    //     const writer = port.writable.getWriter();
+    //     await writer.write(encoder.encode("^^v\n"));
+    //     writer.releaseLock();
 
-        const reader = port.readable.getReader();
+    //     const reader = port.readable.getReader();
 
-        let buffer = "";
-        const start = Date.now();
+    //     let buffer = "";
+    //     const start = Date.now();
 
-        try {
-            while (Date.now() - start < timeoutMs) {
-                let lineBuffer = '';
-                const { value, done } = await reader.read();
-                if (done) break;
-                if (value) {
-                    lineBuffer += decoder.decode(value, { stream: true });
-                    // match bc ^^version doesn't have newline.
-                    const match = lineBuffer.match(/version\('([^']+)'\)/);
-                    if (match) {
-                        return match[1]; 
-                    }
-                }   
-            }
-            throw new Error("Timeout waiting for response");
-        } finally {
-            reader.releaseLock();
-        }
-    }
+    //     try {
+    //         while (Date.now() - start < timeoutMs) {
+    //             let lineBuffer = '';
+    //             const { value, done } = await reader.read();
+    //             if (done) break;
+    //             if (value) {
+    //                 lineBuffer += decoder.decode(value, { stream: true });
+    //                 // match bc ^^version doesn't have newline.
+    //                 const match = lineBuffer.match(/version\('([^']+)'\)/);
+    //                 if (match) {
+    //                     return match[1]; 
+    //                 }
+    //             }   
+    //         }
+    //         throw new Error("Timeout waiting for response");
+    //     } finally {
+    //         reader.releaseLock();
+    //     }
+    // }
 
-    async function getVersionThenEnterBootloader() {
-        if (!("serial" in navigator)) {
-            throw new Error("Web Serial API not supported");
-        }
+    // async function getVersionThenEnterBootloader() {
+    //     if (!("serial" in navigator)) {
+    //         throw new Error("Web Serial API not supported");
+    //     }
 
-        const port = await navigator.serial.requestPort();
-        await port.open({ baudRate: 115200 });
+    //     const port = await navigator.serial.requestPort();
+    //     await port.open({ baudRate: 115200 });
 
-        await new Promise(r => setTimeout(r, 100));
+    //     await new Promise(r => setTimeout(r, 100));
 
-        const version = await readVersion(port);
-        document.querySelector("#deviceVersion").textContent = version;
-        versionDiv.style.display = 'block';
+    //     const version = await readVersion(port);
+    //     document.querySelector("#deviceVersion").textContent = version;
+    //     versionDiv.style.display = 'block';
 
-        await new Promise(r => setTimeout(r, 100));
+    //     await new Promise(r => setTimeout(r, 100));
 
-        const encoder = new TextEncoder();
-        const writer = port.writable.getWriter();
-        await writer.write(encoder.encode("^^b\n"));
-        writer.releaseLock();
+    //     const encoder = new TextEncoder();
+    //     const writer = port.writable.getWriter();
+    //     await writer.write(encoder.encode("^^b\n"));
+    //     writer.releaseLock();
 
-        await port.close();
-    }
+    //     await port.close();
+    // }
 
     function hex4(n) {
         let s = n.toString(16)
@@ -295,32 +295,32 @@ var device = null;
 
 
         let updatePane = document.querySelector("#updatePane");
-        let versionDiv = document.querySelector("#versionDiv");
+        // let versionDiv = document.querySelector("#versionDiv");
         readyForUpdateButton.disable = true;
         readyForUpdateButtonDiv.style.display = 'none';
         updatePane.style.display = 'none';
-        versionDiv.style.display = 'none';
+        // versionDiv.style.display = 'none';
 
 
-        enterBootloaderButton.addEventListener("click", async () => {
-            try {
-                statusDisplay.textContent = "";
-                statusDisplay.textContent = "Switching to bootloader mode...";
+        // enterBootloaderButton.addEventListener("click", async () => {
+        //     try {
+        //         statusDisplay.textContent = "";
+        //         statusDisplay.textContent = "Switching to bootloader mode...";
 
-                await getVersionThenEnterBootloader();
-                statusDisplay.textContent = "Activated bootloader mode.";
+        //         await getVersionThenEnterBootloader();
+        //         statusDisplay.textContent = "Activated bootloader mode.";
 
-                readyForUpdateButtonDiv.style.display = 'block';
+        //         readyForUpdateButtonDiv.style.display = 'block';
 
-                enterBootloaderButton.textContent = 'Connected!'
-                enterBootloaderButton.disabled = true;
-                readyForUpdateButton.disabled = false;
-                readyForUpdateButtonDiv.style.display = 'block';
-            } catch (error) {
-                console.error(error);
-                statusDisplay.textContent = "Serial error: " + error;
-            }
-        });
+        //         enterBootloaderButton.textContent = 'Connected!'
+        //         enterBootloaderButton.disabled = true;
+        //         readyForUpdateButton.disabled = false;
+        //         readyForUpdateButtonDiv.style.display = 'block';
+        //     } catch (error) {
+        //         console.error(error);
+        //         statusDisplay.textContent = "Serial error: " + error;
+        //     }
+        // });
 
         readyForUpdateButton.addEventListener("click", function() {
             if (device) {
@@ -337,11 +337,11 @@ var device = null;
                             await fixInterfaceNames(selectedDevice, interfaces);
                             device = await connect(new dfu.Device(selectedDevice, interfaces[0]));
                         } else {
-                            statusDisplay.textContent = "not atrium.";
+                            console.log("not atrium");
                         }
                     }
                 ).catch(error => {
-                    statusDisplay.textContent = error;
+                    console.log(error);
                 });
             }
         });
@@ -458,7 +458,7 @@ var device = null;
             clearLog(downloadLog);
 
             // Display basic USB information
-            statusDisplay.textContent = 'Connected!';
+            // statusDisplay.textContent = 'Connected!';
             updatePane.style.display = 'block';
 
             // Update buttons based on capabilities

@@ -430,6 +430,10 @@ body {
     color: var(--interactive-selected);
 }
 
+.toolbar-btn.hidden {
+    display: none;
+}
+
 .toolbar-btn:disabled {
     opacity: 0.4;
     cursor: not-allowed;

@@ -116,23 +116,42 @@
 
             <div class="tab-pane" id="firmwareTab">
                 <div class="firmware-panel">
-                    <!-- TODO: link up to dfu util, but check if a DFU device is already plugged in before trying to do any serial stuff? -->
-                    <button id="selectFirmwareBtn" class="toolbar-btn">Select firmware file</button>
+                    <button id="enterBootloaderBtn" class="toolbar-btn hidden">Enter bootloader mode</button>
+   <!--                  <button id="selectFirmwareBtn" class="toolbar-btn" disabled>Select firmware file</button>
                     <button id="startFirmwareBtn" class="toolbar-btn" disabled>Start update</button>
                     <textarea
                       id="firmwareLog"
                       class="firmware-log"
                       readonly
                       placeholder="foobarbaz"
-                    ></textarea>
-                </div>
+                    ></textarea> -->
+                    <div id="readyButtonDiv" style="display: 'none'">
+                        <button id="readyForUpdate">Prepare for update</button>
+                    </div>
+
+                    <p>
+                    </p>
+                      <form id="configForm">
+                        <fieldset id="updatePane" style="hidden: true">
+                          <p>
+                            Choose firmware file:
+                            <input type="file" id="firmwareFile" name="file" disabled="true"/>
+                          </p>
+                          <p>
+                            Only click the button once you're ready to begin the update!<br>
+                            <button id="download" disabled="true">Update</button>
+                          </p>
+                          <div class="log" id="downloadLog"></div>
+                        </fieldset>
+                      </form>
+                    </div>
             </div>
         </div>    
     </div>
     <script src="atrium.js"></script>
-    <!-- <script src="dfu.js"></script>   -->
-    <!-- <script src="dfuse.js"></script> -->
-    <!-- <script src="dfu-util.js"></script> -->
+    <script src="dfu.js"></script>  
+    <script src="dfuse.js"></script>
+    <script src="dfu-util.js"></script>
     <script src="jszip.min.js"></script>
 </body>
 </html>

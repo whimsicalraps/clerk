@@ -180,12 +180,15 @@ class AtriumManagerApp {
             document.querySelectorAll('.tab-pane')
         );
 
+        // settings
         this.bbdSelect = document.getElementById('bbd');
         this.touchplateSelect = document.getElementById('touchplate');
         this.ledSelect = document.getElementById('led');
 
         this.saveSettingsBtn = document.getElementById('saveSettingsBtn');
 
+
+        // presets
         this.presetDownloadButtons = Array.from(
             document.querySelectorAll('.preset-download-btn')
         );
@@ -193,7 +196,6 @@ class AtriumManagerApp {
         this.presetUploadButtons = Array.from(
             document.querySelectorAll('.preset-upload-btn')
         );
-
 
         // hidden file upload to be reused for each preset
         this.presetFileInput = document.createElement('input');
@@ -209,11 +211,16 @@ class AtriumManagerApp {
         // preset built line by line while downloading
         this.tempPreset = null;
 
+        // updates
+        this.enterBootloaderBtn = document.getElementById('enterBootloaderBtn');
+
+        // bindings
         this._bindTabEvents();
         this._bindSettingsChangeEvents();
         this._bindPresetEvents();
         this._bindConnectionEvents();
         this._bindSettingsEvents();
+        this._bindFirmwareEvents();
         console.log("constructed");
     }
 
@@ -271,9 +278,11 @@ class AtriumManagerApp {
           this.connectBtn.textContent = 'connected';
           this.connectBtn.classList.add('connected');
           this.atrium.writeLine("gget()");
+          this.enterBootloaderBtn.classList.toggle('hidden', false);
         } else {
           this.connectBtn.textContent = 'connect';
           this.connectBtn.classList.remove('connected');
+          this.enterBootloaderBtn.classList.toggle('hidden', true);
 
           if (error) {
             console.warn('atrium connection error:', error);
@@ -481,6 +490,7 @@ class AtriumManagerApp {
                     await this.delay(1);
                 }
                 await this.delay(100);
+                // TODO: preset staging?
                 await this.atrium.write("^^w"); // or ^^e to execute immediately.
                 console.log(
                     `uploaded preset ${this.pendingUploadPreset}`,
@@ -494,6 +504,20 @@ class AtriumManagerApp {
         };
 
         reader.readAsText(file);
+    }
+
+    _bindFirmwareEvents() {
+        this.enterBootloaderBtn.addEventListener('click', async () => {
+            if (this.atrium.isConnected) {
+                                let readyForUpdateButton = document.querySelector("#readyForUpdate");
+                let readyForUpdateButtonDiv = document.querySelector("#readyButtonDiv");
+                readyForUpdateButton.disabled = false;
+                readyForUpdateButtonDiv.style.display = 'block';
+                await this.atrium.write("^^b");
+            } else {
+                return;
+            }
+        });    
     }
 
     delay(ms) {

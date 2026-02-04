@@ -487,7 +487,7 @@ var dfu = {};
             data =>
                 Promise.resolve({
                     "status": data.getUint8(0),
-                    "pollTimeout": data.getUint32(1, true) & 0xFFFFFF,
+                    "pollTimeout": (data.getUint32(1, true) & 0xFFFFFF) / 2,
                     "state": data.getUint8(4)
                 }),
             error =>
