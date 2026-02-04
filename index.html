@@ -36,6 +36,7 @@
             <div class="tab-pane" id="settingsTab">
                 <div class="settings-list">
                     <div class="setting-item">
+                        <!-- TODO: LED brightness -->
                         <label>BBD filter</label>
                         <select id="bbd">
                             <option value="normal">normal</option>
@@ -49,7 +50,16 @@
                         <select id="touchplate">
                             <option value="normal">normal</option>
                             <option value="sensitive">sensitive</option>
-                            <option value="hypersensitive">hypersensitive</option>
+                            <option value="hyper">hyper</option>
+                        </select>
+                    </div>
+
+                    <div class="setting-item">
+                        <label>LED brightness</label>
+                        <select id="led">
+                            <option value="normal">normal</option>
+                            <option value="dim">dim</option>
+                            <option value="bright">bright</option>
                         </select>
                     </div>
                 </div>

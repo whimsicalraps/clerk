@@ -111,6 +111,7 @@ class atriumConnection {
     }
 
     async write(data) {
+        console.log(`writing ${data}`);
         if (!this.isConnected || !this.writer) {
             throw new Error('Not connected');
         }
@@ -179,9 +180,10 @@ class AtriumManagerApp {
             document.querySelectorAll('.tab-pane')
         );
 
-        // TODO: verify settings API
         this.bbdSelect = document.getElementById('bbd');
         this.touchplateSelect = document.getElementById('touchplate');
+        this.ledSelect = document.getElementById('led');
+
         this.saveSettingsBtn = document.getElementById('saveSettingsBtn');
 
         this.presetDownloadButtons = Array.from(
@@ -191,6 +193,7 @@ class AtriumManagerApp {
         this.presetUploadButtons = Array.from(
             document.querySelectorAll('.preset-upload-btn')
         );
+
 
         // hidden file upload to be reused for each preset
         this.presetFileInput = document.createElement('input');
@@ -202,16 +205,34 @@ class AtriumManagerApp {
         // keep track of the current preset index that's being downloaded
         this.pendingDownloadPreset = null;
         // the current index being uploaded
-        this.pendingUploadPreset = null
+        this.pendingUploadPreset = null;
         // preset built line by line while downloading
-        this.tempPreset = '';
+        this.tempPreset = null;
 
         this._bindTabEvents();
-        this._bindSettingsEvents();
+        this._bindSettingsChangeEvents();
         this._bindPresetEvents();
         this._bindConnectionEvents();
+        this._bindSettingsEvents();
+        console.log("constructed");
     }
 
+    _bindSettingsChangeEvents() {
+        this.bbdSelect.addEventListener("change", (event) => {
+            this._writeSettingTemporarily("bbd", event.target.value);
+        });
+        this.touchplateSelect.addEventListener("change", (event) => {
+            this._writeSettingTemporarily("touchplate", event.target.value);
+        });
+        this.ledSelect.addEventListener("change", (event) => {
+            this._writeSettingTemporarily("led", event.target.value);
+        })
+    }
+
+    _writeSettingTemporarily(k, v) {
+        console.log(k, v);
+        this.atrium.writeLine(`gset('${k}', '${v}')`);
+    }
 
     _bindTabEvents() {
         this.tabButtons.forEach(btn => {
@@ -249,6 +270,7 @@ class AtriumManagerApp {
         if (connected) {
           this.connectBtn.textContent = 'connected';
           this.connectBtn.classList.add('connected');
+          this.atrium.writeLine("gget()");
         } else {
           this.connectBtn.textContent = 'connect';
           this.connectBtn.classList.remove('connected');
@@ -267,6 +289,12 @@ class AtriumManagerApp {
         });
     }
 
+    // just call a lua global operation
+    // settings will be returned as ^^#Z("bbd", "normal") ^^#Z("all", [...])
+    // send settings as gflash()
+    // "bbd": "none", "normal", "filtered",
+    // "touchplate": "normal", "sensitive", "hyper"
+    // "led": "low", "medium", "high"
     async saveSettingsToAtrium() {
         if (!this.atrium.isConnected) return;
 
@@ -274,8 +302,12 @@ class AtriumManagerApp {
         const command = this._serializeSettings(settings);
 
         try {
-            await this.atrium.writeLine(`print('${command}')`);
-            console.log('Settings sent to device:', settings);
+            await this.atrium.write("^^s");
+            await this.delay(200);
+            await this.atrium.write(command);
+            await this.delay(100);
+            await this.atrium.write("^^w");
+            console.log('Settings sent to device:', command);
         } catch (err) {
             console.error('Error sending settings:', err);
         }
@@ -285,16 +317,19 @@ class AtriumManagerApp {
         return {
             bbd: this.bbdSelect?.value,
             touchplate: this.touchplateSelect?.value,
+            led: this.ledSelect?.value
         };
     } 
 
     _serializeSettings(settings) {
         const cmd = Object.entries(settings)
             .filter(([, v]) => v != null)
-            .map(([k, v]) => `${k}=${v}`)
-            .join(' ');
+            .map(([k, v]) => `gset('${k}','${v}')`)
+            .join('\n');
 
-        return cmd;
+        const init = `--- global settings\nfunction init()\n${cmd}\nend\n\r`
+
+        return init;
     }
 
     _bindPresetEvents() {
@@ -325,7 +360,7 @@ class AtriumManagerApp {
       this.pendingDownloadPreset = presetNumber;
 
       try {
-        // TODO: dunno what the preset command is, ^^p0, ^^p1...?
+        // ^^p1 .. ^^p5 (^^p0 is the template)
         await this.atrium.write(`^^p${presetNumber}`);
         // once the atrium command is written, _handleSerialData will actually read the preset...
       } catch (err) {
@@ -341,31 +376,32 @@ class AtriumManagerApp {
         
         // we're handling a preset download...
         if (this.pendingDownloadPreset) {
-            if (line.includes('^^p')) {
-                // strip off ^^pN
-                line.replace(/^\^\^p\d+\s?/, '');
-                this.tempPreset += line;
+            // receive ^^pX, haven't started making a file
+            if (line.includes('^^p') && !this.tempPreset) {
+                // begin making a file...
+                this.tempPreset = '';
                 return;
             }
             // we already started making the new preset, so just add onto it...
-            if (this.tempPreset) {
+            if (this.tempPreset != null) {
                 // done condition:
-                if (line.includes('^^u')) {
-                    line.replace(/^\^\^u\s?/, '');
-                    tempPreset += line;
+                if (line.includes('^^p')) {
+                    const _line = line.replace(/^\^\^p\s?/, '');
+                    this.tempPreset += _line; //TODO: do we need this? is ^^p guaranteed to always be on its own line?
                     // done assembling the preset, so then...
                     const presetNumber = this.pendingDownloadPreset;
                     this._downloadFile(
                         `preset_${presetNumber}.lua`,
-                        tempPreset
+                        this.tempPreset
                     );
                     // free the pending preset so we can download another.
-                    // TODO: ensure this gets reset, somehow, if the download fails? make sure it does not ever deadlock here.
+                    // TODO: ensure this gets reset, somehow, if the download fails?
                     this.pendingDownloadPreset = null;
+                    this.tempPreset = null;
                     return;
                 }
                 // no ^^u, so still part of the preset, just add it.
-                tempPreset += line;
+                this.tempPreset += line + "\n";
             }
 
           // TODO: batch download...
@@ -381,7 +417,25 @@ class AtriumManagerApp {
             //   });
         } else {
             // handle other serial output here.
+            if (line.includes("^^")) {
+                if (line.includes("#gget")) { // settings fetch at startup.
+                    const settings = Object.fromEntries(
+                        line.match(/\{([^}]*)\}/)[1]
+                        .split(',')
+                        .map(p => p.split('=').map(s => s.replace(/"/g, '').trim()))
+                    );
+                    this._setSettingsOnConnect(settings);
+                }
+            }
             return;
+        }
+    }
+
+    _setSettingsOnConnect(settings) {
+        console.log(settings);
+        for (const [k, v] of Object.entries(settings)) {
+          console.log(`${k}: ${v}`);
+          document.getElementById(k).value = v;
         }
     }
 
@@ -409,6 +463,7 @@ class AtriumManagerApp {
         this.presetFileInput.click();
     }
 
+    // upload...
     _handlePresetFileSelected() {
         const file = this.presetFileInput.files[0];
         if (!file || !this.pendingUploadPreset) return;
@@ -419,8 +474,10 @@ class AtriumManagerApp {
             const text = reader.result;
 
             try {
+                // TODO: get byte size and send to atrium?
                 const lines = text.split(/\r?\n/);
-                await this.atrium.write("^^s");
+                // ^^sc for scroll, ^^s1 .. ^^s5 for presets 1 to 5, ^^s0 for template.
+                await this.atrium.write(`^^s${this.pendingUploadPreset}\n`);
                 await this.delay(200);
                 for (const line of lines) {
                     console.log(`line: ${line}`);
@@ -428,7 +485,7 @@ class AtriumManagerApp {
                     await this.delay(1);
                 }
                 await this.delay(100);
-                await this.atrium.write("^^w");
+                await this.atrium.write("^^w"); // or ^^e to execute immediately.
                 console.log(
                     `uploaded preset ${this.pendingUploadPreset}`,
                     text
@@ -449,7 +506,7 @@ class AtriumManagerApp {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-  console.log('hello world...');
+  console.log('hello world!!');
 
   window.app = new AtriumManagerApp();
 });
