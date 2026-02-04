@@ -23,8 +23,8 @@ should be all set, but still need:
 python3 -m http.server
 ```
 
+
+
 # notes
 
-## DFU
-we can improve the upload times by messing with the actual DFU file i believe -- setting chunk sizes and polling rates.
-for UX: check if there is anything in bootloader mode _first_ (in case someone has a bricked atrium that can't talk to serial), and then otherwise do the serial check to put it into bootloader mode. maybe there's a UX pattern to explore here where we make updating kind of annoying just because we don't want people to have to mess with it that much?
+stress-test: smash buttons, start gesture recording, etc while uploading or downloading preset and see what happens?
