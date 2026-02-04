@@ -1,12 +1,22 @@
 # atrium-web-manager
 web utility for atrium
 
-# TODO
+# roadmap
 
-- establish settings API (1. a list of settings and their options, and 2. how to actually save them to atrium)
-- upload/download API
+### settings
+should be all set.
+
+### presets
+should be all set, but still need:
 - batch download (use jszip to package them up)
-- DFU hookup
+- grab name field from the preset if it exists, or append the date to the filename
+
+### firmware update
+- check DFU status first, then do serial, and polish UI
+
+### UI/UX
+- disable everything unless a device is connected
+
 
 # testing
 ```
