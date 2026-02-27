@@ -278,7 +278,7 @@ var device = null;
         }
     }
 
-    document.addEventListener('DOMContentLoaded', event => {
+    function resetState() {
         let connectButton = document.querySelector("#connect");
         let detachButton = document.querySelector("#detach");
         let downloadButton = document.querySelector("#download");
@@ -292,12 +292,46 @@ var device = null;
         let enterBootloaderButton = document.querySelector("#enterBootloader");
         let readyForUpdateButton = document.querySelector("#readyForUpdate");
         let readyForUpdateButtonDiv = document.querySelector("#readyButtonDiv");
-
+        let updateToLatestButton = document.querySelector("#updateToLatestBtn");
+        let updateFromFileButton = document.querySelector("#updateFromFileBtn");
 
         let updatePane = document.querySelector("#updatePane");
+
+        let updateFromFileDiv = document.querySelector("#firmwareFileUploadDiv");
+        updateFromFileDiv.style.display = 'none';
+        let updatingFromFile = false;
         // let versionDiv = document.querySelector("#versionDiv");
-        readyForUpdateButton.disable = true;
-        readyForUpdateButtonDiv.style.display = 'none';
+        // readyForUpdateButton.disable = true;
+        // readyForUpdateButtonDiv.style.display = 'none';
+        updatePane.style.display = 'none';
+        // versionDiv.style.display = 'none';
+    }
+
+    function dfuUtil() {
+        let connectButton = document.querySelector("#connect");
+        let detachButton = document.querySelector("#detach");
+        let downloadButton = document.querySelector("#download");
+        let uploadButton = document.querySelector("#upload");
+        let statusDisplay = document.querySelector("#status");
+        let infoDisplay = document.querySelector("#usbInfo");
+        let dfuDisplay = document.querySelector("#dfuInfo");
+        let interfaceDialog = document.querySelector("#interfaceDialog");
+        let interfaceForm = document.querySelector("#interfaceForm");
+        let interfaceSelectButton = document.querySelector("#selectInterface");
+        let enterBootloaderButton = document.querySelector("#enterBootloader");
+        let readyForUpdateButton = document.querySelector("#readyForUpdate");
+        let readyForUpdateButtonDiv = document.querySelector("#readyButtonDiv");
+        let updateToLatestButton = document.querySelector("#updateToLatestBtn");
+        let updateFromFileButton = document.querySelector("#updateFromFileBtn");
+
+        let updatePane = document.querySelector("#updatePane");
+
+        let updateFromFileDiv = document.querySelector("#firmwareFileUploadDiv");
+        updateFromFileDiv.style.display = 'none';
+        let updatingFromFile = false;
+        // let versionDiv = document.querySelector("#versionDiv");
+        // readyForUpdateButton.disable = true;
+        // readyForUpdateButtonDiv.style.display = 'none';
         updatePane.style.display = 'none';
         // versionDiv.style.display = 'none';
 
@@ -322,23 +356,47 @@ var device = null;
         //     }
         // });
 
-        readyForUpdateButton.addEventListener("click", function() {
-            if (device) {
-                device.close().then(onDisconnect);
-                device = null;
-            } else {
-                let filters = [ {vendorId: 1155, productId: 57105} ];
-                navigator.usb.requestDevice({ 'filters': filters }).then(
-                    async selectedDevice => {
-                        let interfaces = dfu.findDeviceDfuInterfaces(selectedDevice);
-                            await fixInterfaceNames(selectedDevice, interfaces);
-                            device = await connect(new dfu.Device(selectedDevice, interfaces[0]));
-                    }
-                ).catch(error => {
-                    console.log(error);
-                });
+        function updateFlow() {
+            let filters = [ {vendorId: 1155, productId: 57105} ];
+            if (botanist.atrium.isConnected) {
+                botanist.atrium.writeLine("^^b");
             }
+            navigator.usb.requestDevice({ 'filters': filters }).then(
+                async selectedDevice => {
+                    let interfaces = dfu.findDeviceDfuInterfaces(selectedDevice);
+                        await fixInterfaceNames(selectedDevice, interfaces);
+                        device = await connect(new dfu.Device(selectedDevice, interfaces[0]));
+                        beginDFU();
+                }
+            ).catch(error => {
+                console.log(error);
+            });
+        }
+
+        updateToLatestButton.addEventListener("click", updateFlow);
+        updateFromFileButton.addEventListener("click", function() {
+            updatingFromFile = true;
+            updateFlow();
         });
+
+        // readyForUpdateButton.addEventListener("click", function() {
+        //     if (device) {
+        //         device.close().then(onDisconnect);
+        //         device = null;
+        //     } else {
+        //         let filters = [ {vendorId: 1155, productId: 57105} ];
+        //         botanist.atrium.writeLine("^^b");
+        //         navigator.usb.requestDevice({ 'filters': filters }).then(
+        //             async selectedDevice => {
+        //                 let interfaces = dfu.findDeviceDfuInterfaces(selectedDevice);
+        //                     await fixInterfaceNames(selectedDevice, interfaces);
+        //                     device = await connect(new dfu.Device(selectedDevice, interfaces[0]));
+        //             }
+        //         ).catch(error => {
+        //             console.log(error);
+        //         });
+        //     }
+        // });
 
         let configForm = document.querySelector("#configForm");
 
@@ -455,16 +513,13 @@ var device = null;
             // statusDisplay.textContent = 'Connected!';
             updatePane.style.display = 'block';
 
-            // Update buttons based on capabilities
-            if (device.settings.alternate.interfaceProtocol == 0x01) {
-                // Runtime
-                downloadButton.disabled = true;
-                firmwareFileField.disabled = true;
-            } else {
-                // DFU
-                downloadButton.disabled = false;
-                firmwareFileField.disabled = false;
+            if (updatingFromFile) {
+                updateFromFileDiv.style.display = 'block';
             }
+
+            // DFU
+            downloadButton.disabled = false;
+            firmwareFileField.disabled = false;
 
             if (device.memoryInfo) {
                 let segment = device.getFirstWritableSegment();
@@ -489,15 +544,15 @@ var device = null;
             }
         });
 
-        downloadButton.addEventListener('click', async function(event) {
+        async function beginDFU() {
             if (firmwareFile == null) {
                 console.log("no firmware, using the botanist prebaked one...");
                 firmwareFile = botanist.firmware;
             } else {
                 console.log("using the firmware file provided");
             }
-            event.preventDefault();
-            event.stopPropagation();
+            // event.preventDefault();
+            // event.stopPropagation();
             if (!configForm.checkValidity()) {
                 configForm.reportValidity();
                 return false;
@@ -506,6 +561,13 @@ var device = null;
             if (device && firmwareFile != null) {
                 setLogContext(downloadLog);
                 clearLog(downloadLog);
+                const beforeUnloadHandler = (event) => {
+                  event.preventDefault(); 
+                  event.returnValue = ''; 
+                };
+
+                window.addEventListener('beforeunload', beforeUnloadHandler);
+                                
                 try {
                     let status = await device.getStatus();
                     if (status.state == dfu.dfuERROR) {
@@ -516,8 +578,10 @@ var device = null;
                 }
                 await device.do_download(transferSize, firmwareFile, manifestationTolerant).then(
                     () => {
-                        logInfo("Done!");
-                        logInfo("You can safely disconnect Atrium and close this page.");
+                        window.removeEventListener('beforeunload', beforeUnloadHandler);
+                        resetState();
+                        logInfo("Done! Atrium is updated.");
+                        logInfo("Please reconnect.");
                         setLogContext(null);
                         if (!manifestationTolerant) {
                             device.waitDisconnected(5000).then(
@@ -539,7 +603,68 @@ var device = null;
                 )
             }
 
-        });
+        }
+
+        // downloadButton.addEventListener('click', async function(event) {
+        //     if (firmwareFile == null) {
+        //         console.log("no firmware, using the botanist prebaked one...");
+        //         firmwareFile = botanist.firmware;
+        //     } else {
+        //         console.log("using the firmware file provided");
+        //     }
+        //     event.preventDefault();
+        //     event.stopPropagation();
+        //     if (!configForm.checkValidity()) {
+        //         configForm.reportValidity();
+        //         return false;
+        //     }
+
+        //     if (device && firmwareFile != null) {
+        //         setLogContext(downloadLog);
+        //         clearLog(downloadLog);
+        //         const beforeUnloadHandler = (event) => {
+        //           event.preventDefault(); 
+        //           event.returnValue = ''; 
+        //         };
+
+        //         window.addEventListener('beforeunload', beforeUnloadHandler);
+                                
+        //         try {
+        //             let status = await device.getStatus();
+        //             if (status.state == dfu.dfuERROR) {
+        //                 await device.clearStatus();
+        //             }
+        //         } catch (error) {
+        //             device.logWarning("Failed to clear status");
+        //         }
+        //         await device.do_download(transferSize, firmwareFile, manifestationTolerant).then(
+        //             () => {
+        //                 window.removeEventListener('beforeunload', beforeUnloadHandler);
+        //                 resetState();
+        //                 logInfo("Done! Atrium is updated.");
+        //                 logInfo("Please reconnect.");
+        //                 setLogContext(null);
+        //                 if (!manifestationTolerant) {
+        //                     device.waitDisconnected(5000).then(
+        //                         dev => {
+        //                             onDisconnect();
+        //                             device = null;
+        //                         },
+        //                         error => {
+        //                             // It didn't reset and disconnect for some reason...
+        //                             console.log("Device unexpectedly tolerated manifestation.");
+        //                         }
+        //                     );
+        //                 }
+        //             },
+        //             error => {
+        //                 logError(error);
+        //                 setLogContext(null);
+        //             }
+        //         )
+        //     }
+
+        // });
 
         // Check if WebUSB is available
         if (typeof navigator.usb !== 'undefined') {
@@ -548,5 +673,8 @@ var device = null;
             statusDisplay.textContent = 'WebUSB not available.'
             connectButton.disabled = true;
         }
-    });
+    
+    }
+
+    document.addEventListener('DOMContentLoaded', event => {dfuUtil()});
 })();

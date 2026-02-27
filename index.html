@@ -3,24 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>atrium manager</title>
+    <title>atrium</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div class="app-container">
         <header class="app-header">
             <div class="header-left">
-                <div class="title-pill">
-                    <h1>atrium manager</h1>
-                </div>
-            </div>
-            <div class="header-right">
-              <button
-                id="atriumConnectionBtn"
-                class="repl-connection-btn"
-              >
-                connect
-              </button>
+
+                <button
+                    id="atriumConnectionBtn"
+                    class="repl-connection-btn"
+                  >
+                    connect
+                  </button>
             </div>
         </header>
 
@@ -68,7 +64,7 @@
             </div>
 
             <div class="tab-pane" id="presetsTab">
-                <div class="presets-list">
+                <div class="presets-list" data-version="1.1.0">
                     <div class="preset-item">
                         <span>Preset 1</span>
                         <div class="preset-actions">
@@ -104,11 +100,6 @@
                             <button class="preset-upload-btn" data-preset="5">upload</button>
                         </div>
                     </div>
-                    <div class="presets-footer">
-                        <button id="downloadAllPresetsBtn" class="tab-btn">
-                            download all presets TODO
-                        </button>
-                    </div>
                 </div>
             </div>
 
@@ -116,33 +107,26 @@
                 <div id="release-notes">
                 </div>
                 <div class="firmware-panel">
-                    <button id="enterBootloaderBtn" class="toolbar-btn hidden">Enter bootloader mode</button>
-   <!--                  <button id="selectFirmwareBtn" class="toolbar-btn" disabled>Select firmware file</button>
-                    <button id="startFirmwareBtn" class="toolbar-btn" disabled>Start update</button>
-                    <textarea
-                      id="firmwareLog"
-                      class="firmware-log"
-                      readonly
-                      placeholder="foobarbaz"
-                    ></textarea> -->
+                    <button id="updateToLatestBtn">Update to latest</button>
+                    <button id="updateFromFileBtn">Update from file</button>
+ <!--                    <button id="enterBootloaderBtn" class="toolbar-btn hidden">Enter bootloader mode</button>
                     <div id="readyButtonDiv" style="display: 'none'">
                         <button id="readyForUpdate">Prepare for update</button>
-                    </div>
-
+                    </div> -->
                     <p>
                     </p>
                       <form id="configForm">
                         <fieldset id="updatePane" style="hidden: true">
-                          <p>
+                          <div id="firmwareFileUploadDiv">
                             Choose firmware file:
                             <input type="file" id="firmwareFile" name="file" disabled="true"/>
-                          </p>
+                          </div>
                           <p>
                             Only click the button once you're ready to begin the update!<br>
                             <button id="download" disabled="true">Update</button>
                           </p>
-                          <div class="log" id="downloadLog"></div>
                         </fieldset>
+                        <div class="log" id="downloadLog"></div>
                       </form>
                     </div>
             </div>

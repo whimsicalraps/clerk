@@ -241,6 +241,9 @@ class AtriumManagerApp {
         this.release = null;
         this.initRelease();
 
+        this._checkVersioning();
+
+
         // bindings
         this._bindTabEvents();
         this._bindSettingsChangeEvents();
@@ -445,7 +448,7 @@ class AtriumManagerApp {
                 // done condition:
                 if (line.includes('^^p')) {
                     line = line.replace(/^\^\^p\s?/, '');
-                    this.tempPreset += line; //TODO: do we need this? is ^^p guaranteed to always be on its own line?
+                    this.tempPreset += line;
                     // done assembling the preset, so then...
                     const presetNumber = this.pendingDownloadPreset;
                     this._downloadFile(
@@ -461,20 +464,7 @@ class AtriumManagerApp {
                 // no ^^u, so still part of the preset, just add it.
                 this.tempPreset += line + "\n";
             }
-
-          // TODO: batch download...
-            // this.zip.file(`preset_${presetNumber}.lua`, line);
-            // this.zip.generateAsync({ type: "blob" })
-            //   .then((content) => {
-            //     const a = document.createElement("a");
-            //     const url = URL.createObjectURL(content);
-            //     a.href = url;
-            //     a.download = "presets.zip";
-            //     a.click();
-            //     URL.revokeObjectURL(url);
-            //   });
         } else {
-            // handle other serial output here.
             if (line.includes("^^")) {
                 if (line.includes("#gget")) { // settings fetch at startup.
                     const settings = Object.fromEntries(
@@ -569,17 +559,17 @@ class AtriumManagerApp {
     }
 
     _bindFirmwareEvents() {
-        this.enterBootloaderBtn.addEventListener('click', async () => {
-            if (this.atrium.isConnected) {
-                let readyForUpdateButton = document.querySelector("#readyForUpdate");
-                let readyForUpdateButtonDiv = document.querySelector("#readyButtonDiv");
-                readyForUpdateButton.disabled = false;
-                readyForUpdateButtonDiv.style.display = 'block';
-                await this.atrium.write("^^b");
-            } else {
-                return;
-            }
-        });    
+        // this.enterBootloaderBtn.addEventListener('click', async () => {
+        //     if (this.atrium.isConnected) {
+        //         let readyForUpdateButton = document.querySelector("#readyForUpdate");
+        //         let readyForUpdateButtonDiv = document.querySelector("#readyButtonDiv");
+        //         readyForUpdateButton.disabled = false;
+        //         readyForUpdateButtonDiv.style.display = 'block';
+        //         await this.atrium.write("^^b");
+        //     } else {
+        //         return;
+        //     }
+        // });    
     }
 
     async fetchLatestRelease() {
@@ -618,10 +608,10 @@ class AtriumManagerApp {
         this.release = await this.fetchLatestRelease();
         this.firmwareFilename = this.release.assets.find(asset =>
             asset.name.toLowerCase().endsWith(".dfu")
-        );
-
+        ).name;
+        console.log(this.firmwareFilename);
         // TODO: point to whimsical server, and insert the dfu filename that we grab from the asset
-        const dfuUrl = "http://localhost:8000/atrium_v1.1.0b1.dfu";
+        const dfuUrl = `https://atrium.whimsicalraps.com/firmware/${this.firmwareFilename}`;
 
         const response = await fetch(dfuUrl);
 
@@ -647,7 +637,6 @@ class AtriumManagerApp {
       return a.localeCompare(b, undefined, { numeric: true }) === 1;
     };
 
-    // todo: scrim?
     disableDivContent(div) {
         const elements = div.querySelectorAll(
           "button, input, select, textarea"
@@ -656,6 +645,12 @@ class AtriumManagerApp {
         elements.forEach(el => {
           el.disabled = true;
         });
+
+        const divs = div.querySelectorAll("div");
+
+        divs.forEach(div => {
+            this.disableDivContent(div);
+        })
     }
     enableDivContent(div) {
         const elements = div.querySelectorAll(
@@ -665,6 +660,12 @@ class AtriumManagerApp {
         elements.forEach(el => {
           el.disabled = false;
         });
+
+        const divs = div.querySelectorAll("div");
+
+        divs.forEach(div => {
+            this.enableDivContent(div);
+        })
     }
 }
 

@@ -192,6 +192,11 @@ body {
   color: var(--interactive-selected);
 }
 
+.preset-download-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
 .preset-upload-btn {
   background: red;
   border: none;
@@ -199,6 +204,12 @@ body {
   font-family: monospace;
   cursor: pointer;
 }
+
+.preset-upload-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
 
 .preset-upload-btn:hover {
   color: var(--interactive-selected);
