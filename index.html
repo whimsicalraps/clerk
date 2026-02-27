@@ -35,17 +35,15 @@
         <div class="tab-content">
             <div class="tab-pane" id="settingsTab">
                 <div class="settings-list">
-                    <div class="setting-item">
-                        <!-- TODO: LED brightness -->
+                    <div class="setting-item" data-version="1.1.0">
                         <label>BBD filter</label>
                         <select id="bbd">
                             <option value="normal">normal</option>
-                            <option value="filtered">filtered</option>
-                            <option value="none">none</option>
+                            <option value="grit">grit</option>
                         </select>
                     </div>
 
-                    <div class="setting-item">
+                    <div class="setting-item" data-version="1.1.0">
                         <label>Touchplate sensitivity</label>
                         <select id="touchplate">
                             <option value="normal">normal</option>
@@ -54,7 +52,7 @@
                         </select>
                     </div>
 
-                    <div class="setting-item">
+                    <div class="setting-item" data-version="1.1.0">
                         <label>LED brightness</label>
                         <select id="led">
                             <option value="normal">normal</option>
@@ -115,6 +113,8 @@
             </div>
 
             <div class="tab-pane" id="firmwareTab">
+                <div id="release-notes">
+                </div>
                 <div class="firmware-panel">
                     <button id="enterBootloaderBtn" class="toolbar-btn hidden">Enter bootloader mode</button>
    <!--                  <button id="selectFirmwareBtn" class="toolbar-btn" disabled>Select firmware file</button>

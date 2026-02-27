@@ -327,18 +327,12 @@ var device = null;
                 device.close().then(onDisconnect);
                 device = null;
             } else {
-                let filters = [];
+                let filters = [ {vendorId: 1155, productId: 57105} ];
                 navigator.usb.requestDevice({ 'filters': filters }).then(
                     async selectedDevice => {
                         let interfaces = dfu.findDeviceDfuInterfaces(selectedDevice);
-                        // magic numbers
-                        if (hex4(selectedDevice.vendorId) == "0483" &&
-                            hex4(selectedDevice.productId) == "df11") {
                             await fixInterfaceNames(selectedDevice, interfaces);
                             device = await connect(new dfu.Device(selectedDevice, interfaces[0]));
-                        } else {
-                            console.log("not atrium");
-                        }
                     }
                 ).catch(error => {
                     console.log(error);
@@ -496,6 +490,10 @@ var device = null;
         });
 
         downloadButton.addEventListener('click', async function(event) {
+            console.log("clicked....");
+            console.log(botanist);
+            console.log(botanist.firmware);
+            firmwareFile = botanist.firmware;
             event.preventDefault();
             event.stopPropagation();
             if (!configForm.checkValidity()) {

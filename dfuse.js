@@ -182,10 +182,13 @@ var dfuse = {};
     };
 
     dfuse.Device.prototype.erase = async function(startAddr, length) {
+        console.log("ERASE______");
         let segment = this.getSegment(startAddr);
         let addr = this.getSectorStart(startAddr, segment);
         const endAddr = this.getSectorEnd(startAddr + length - 1);
-        this.logInfo(`STARTING ERASE: ${length} from ${startAddr.toString(16)} to ${endAddr.toString(16)}`)
+        // this.logInfo(`STARTING ERASE: ${length} from ${startAddr.toString(16)} to ${endAddr.toString(16)}`)
+        console.log(`STARTING ERASE: ${length} from ${startAddr.toString(16)} to ${endAddr.toString(16)}`)
+
         let bytesErased = 0;
         const bytesToErase = endAddr - addr;
         if (bytesToErase > 0) {
@@ -205,7 +208,9 @@ var dfuse = {};
             }
             const sectorIndex = Math.floor((addr - segment.start)/segment.sectorSize);
             const sectorAddr = segment.start + sectorIndex * segment.sectorSize;
-            this.logInfo(`Erasing ${segment.sectorSize}B at 0x${sectorAddr.toString(16)}`);
+            // this.logInfo(`Erasing ${segment.sectorSize}B at 0x${sectorAddr.toString(16)}`);
+            console.log(`Erasing ${segment.sectorSize}B at 0x${sectorAddr.toString(16)}`);
+
             await this.dfuseCommand(dfuse.ERASE_SECTOR, sectorAddr, 4);
             addr = sectorAddr + segment.sectorSize;
             bytesErased += segment.sectorSize;
@@ -303,29 +308,37 @@ dfuse.Device.prototype.do_download = async function(xfer_size, data, manifestati
     this.logInfo("Starting update -- do not disconnect Atrium or close this page.");
 
     const expected_size = elements.reduce((accumulator, element) => accumulator + element.size, 0);
+    const progressBarMax = expected_size + elements.length;
+    let progress = 0;
+    // this.logInfo("Erasing memory");
+    console.log("erasing memory...");
 
-    this.logInfo("Erasing memory");
-
+    var elementIdx = 0;
     for (const elem of elements) {
         const segment = this.getSegment(elem.addr);
         if (!segment) {
-            this.logError(`Element address 0x${elem.addr.toString(16)} outside of memory map bounds`);
+            console.error(`Element address 0x${elem.addr.toString(16)} outside of memory map bounds`); // should never happen!
             continue;
         }
         await this.erase(elem.addr, elem.size);
-        this.logInfo(`Erased region at 0x${elem.addr.toString(16)}, size ${elem.size}`);
+        // this.logInfo(`Erased region at 0x${elem.addr.toString(16)}, size ${elem.size}`);
+        console.log(`Erased region at 0x${elem.addr.toString(16)}, size ${elem.size}`);
+        // this.logProgress(progress++, progressBarMax);
     }
 
-    this.logInfo("Copying data from browser to Atrium");
+    // this.logInfo("Copying data from browser to Atrium");
+    console.log("copying data from browser to atrium");
 
     let bytes_sent_total = 0;
+
 
     for (const elem of elements) {
         const startAddress = elem.addr;
         const elementData = elem.data;
         const elementSize = elem.size;
 
-        this.logInfo(`Writing element ${elem.num}: address=0x${startAddress.toString(16)}, size=${elementSize}`);
+        // this.logInfo(`Writing element ${elem.num}: address=0x${startAddress.toString(16)}, size=${elementSize}`);
+        console.log(`Writing element ${elem.num}: address=0x${startAddress.toString(16)}, size=${elementSize}`);
 
         let address = startAddress;
         let bytes_sent = 0;
@@ -338,7 +351,8 @@ dfuse.Device.prototype.do_download = async function(xfer_size, data, manifestati
             let dfu_status;
             try {
                 await this.dfuseCommand(dfuse.SET_ADDRESS, address, 4);
-                this.logDebug(`Set address to 0x${address.toString(16)}`);
+                // this.logDebug(`Set address to 0x${address.toString(16)}`);
+                console.log(`Set address to 0x${address.toString(16)}`)
                 bytes_written = await this.download(
                     elementData.slice(bytes_sent, bytes_sent + chunk_size),
                     2
@@ -349,22 +363,31 @@ dfuse.Device.prototype.do_download = async function(xfer_size, data, manifestati
                     throw `DFU DOWNLOAD failed state=${dfu_status.state}, status=${dfu_status.status}`;
                 }
 
-                this.logDebug(`Wrote ${bytes_written} bytes at 0x${address.toString(16)}`);
+                // this.logDebug(`Wrote ${bytes_written} bytes at 0x${address.toString(16)}`);
+                console.log(`Wrote ${bytes_written} bytes at 0x${address.toString(16)}`);
                 bytes_sent += bytes_written;
                 bytes_sent_total += bytes_written;
+                progress += bytes_written;
                 address += chunk_size;
 
-                this.logProgress(bytes_sent_total, expected_size);
+                // this.logProgress(bytes_sent_total, expected_size);
+                this.logProgress(progress, progressBarMax);
+
             } catch (error) {
                 throw `Error during DfuSe download (element ${elem.num}): ${error}`;
             }
         }
-        this.logInfo(`element ${elem.num} done (${bytes_sent} bytes)`);
+        // this.logInfo(`element ${elem.num} done (${bytes_sent} bytes)`);
+        console.log(`element ${elem.num} done (${bytes_sent} bytes)`);
+
     }
 
-    this.logInfo(`${elements.length} elements written (${bytes_sent_total} bytes total)`);
+    // this.logInfo(`${elements.length} elements written (${bytes_sent_total} bytes total)`);
+    console.log(`${elements.length} elements written (${bytes_sent_total} bytes total)`);
 
-    this.logInfo("Manifesting new firmware");
+    // this.logInfo("Manifesting new firmware");
+    console.log("Manifesting new firmware");
+
     try {
         await this.dfuseCommand(dfuse.SET_ADDRESS, elements[0].addr, 4);
         await this.download(new ArrayBuffer(), 0);
