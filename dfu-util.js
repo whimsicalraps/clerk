@@ -490,10 +490,12 @@ var device = null;
         });
 
         downloadButton.addEventListener('click', async function(event) {
-            console.log("clicked....");
-            console.log(botanist);
-            console.log(botanist.firmware);
-            firmwareFile = botanist.firmware;
+            if (firmwareFile == null) {
+                console.log("no firmware, using the botanist prebaked one...");
+                firmwareFile = botanist.firmware;
+            } else {
+                console.log("using the firmware file provided");
+            }
             event.preventDefault();
             event.stopPropagation();
             if (!configForm.checkValidity()) {
