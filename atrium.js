@@ -42,21 +42,12 @@ class atriumConnection {
             const textEncoder = new TextEncoderStream();
             this.writableStreamClosed = textEncoder.readable.pipeTo(this.port.writable);
             this.writer = textEncoder.writable.getWriter();
-            this.write("^^v");
-            let { value, done } = await this.reader.read();
 
             // todo: break into a separate function, where we flush the entire atrium output stream until we get ^^v...
             // shim: grab the version number before anything else.
             this.write("^^v");
-            // let { value, done } = await this.reader.read();
-            // console.log("fetched val from atrium: ", value);
-
-            // const start = value.indexOf("'") + 1;
-            // const end = value.lastIndexOf("'");
-            // let version = value.substring(start, end);
-            // this.version = version.slice(1);  // cut the v character
-
-            // console.log(this.version);
+            let { value, done } = await this.reader.read();
+            this.write("^^v");
 
             this.startReading();
 
@@ -78,14 +69,11 @@ class atriumConnection {
         try {
             while (this.isConnected) {
                 const { value, done } = await this.reader.read();
-                console.log("done?", done);
                 if (done) break;
                 if (value) {
                     console.log("got line from atrium: ", value);
                 }
                 if (value && this.onDataReceived) {
-                    console.log("more?");
-                    console.log(this.lineBuffer);
                     // Add to buffer
                     this.lineBuffer += value;
                     
@@ -97,7 +85,6 @@ class atriumConnection {
                     }
                     let newlineIndex;
                     while ((newlineIndex = this.lineBuffer.indexOf('\n')) !== -1) {
-                        console.log("newline");
                         const line = this.lineBuffer.substring(0, newlineIndex);
                         this.lineBuffer = this.lineBuffer.substring(newlineIndex + 1);
                         
@@ -253,7 +240,6 @@ class AtriumManagerApp {
         this._bindPresetEvents();
         this._bindConnectionEvents();
         this._bindSettingsEvents();
-        this._bindFirmwareEvents();
         console.log("constructed");
 
 
@@ -336,7 +322,6 @@ class AtriumManagerApp {
         divs.forEach(div => {
           const divVersion = div.getAttribute("data-version");
 
-          console.log("version: ", this.atrium.version);
 
           if (this.isVersionGreater(divVersion, this.atrium.version)) {
             this.disableDivContent(div);
@@ -478,13 +463,10 @@ class AtriumManagerApp {
                     );
                     this._setSettingsOnConnect(settings);
                 } else if (line.includes("version")) {
-                    console.log("has version");
                     const start = line.indexOf("'") + 1;
                     const end = line.lastIndexOf("'");
                     let version = line.substring(start, end);
                     this.atrium.version = version.slice(1);  // slice off v
-                    console.log(version.slice(1));
-                    console.log(this.atrium.version);
                     this._checkVersioning();
                 }
             }
@@ -562,19 +544,6 @@ class AtriumManagerApp {
         reader.readAsText(file);
     }
 
-    _bindFirmwareEvents() {
-        // this.enterBootloaderBtn.addEventListener('click', async () => {
-        //     if (this.atrium.isConnected) {
-        //         let readyForUpdateButton = document.querySelector("#readyForUpdate");
-        //         let readyForUpdateButtonDiv = document.querySelector("#readyButtonDiv");
-        //         readyForUpdateButton.disabled = false;
-        //         readyForUpdateButtonDiv.style.display = 'block';
-        //         await this.atrium.write("^^b");
-        //     } else {
-        //         return;
-        //     }
-        // });    
-    }
 
     async fetchLatestRelease() {
         const url = "https://api.github.com/repos/whimsicalraps/atrium-firmware/releases/latest";
@@ -613,10 +582,9 @@ class AtriumManagerApp {
         this.firmwareFilename = this.release.assets.find(asset =>
             asset.name.toLowerCase().endsWith(".dfu")
         ).name;
-        console.log(this.firmwareFilename);
+
         // TODO: point to whimsical server, and insert the dfu filename that we grab from the asset
-        // const dfuUrl = `https://atrium.whimsicalraps.com/firmware/${this.firmwareFilename}`;
-        const dfuUrl = "http://localhost:8000/atrium_v1.1.0b1.dfu"
+        const dfuUrl = `https://atrium.whimsicalraps.com/firmware/${this.firmwareFilename}`;
         const response = await fetch(dfuUrl);
 
         if (!response.ok) {
@@ -625,9 +593,6 @@ class AtriumManagerApp {
 
         // todo: fetch this ONLY if they nav to the firmware page and only if they actually need to go to the new version.
         this.firmware = await response.arrayBuffer();
-
-        console.log(`DFU file loaded: ${this.firmware.byteLength} bytes`);
-
         this.renderRelease();
     }
 
