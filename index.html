@@ -3,32 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>atrium</title>
+    <title>Clerk</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div class="app-container">
-        <header class="app-header">
-            <div class="header-left">
-
-                <button
-                    id="atriumConnectionBtn"
-                    class="repl-connection-btn"
-                  >
-                    connect
-                  </button>
-            </div>
-        </header>
-
+        <div class="header">
+            <button id="atriumConnectionBtn" class="connection-btn">connect</button>
+            <span id="connectedVersion"></span>
+        </div>
     <div class="workspace device-manager">
 
         <div class="tab-bar">
             <button class="tab-btn" data-tab="settingsTab">Settings</button>
             <button class="tab-btn" data-tab="presetsTab">Presets</button>
-            <button class="tab-btn" data-tab="firmwareTab">Firmware update</button>
+            <button class="tab-btn" data-tab="firmwareTab">Firmware Update</button>
         </div>
 
         <div class="tab-content">
+            <div class="tab-pane active splash" id="splash">
+                <span>please connect an atrium!</span>
+                <img class="splash-img" src="a.png"/>
+            </div>
             <div class="tab-pane" id="settingsTab">
                 <div class="settings-list">
                     <div class="setting-item" data-version="1.1.0">
@@ -59,42 +55,42 @@
                 </div>
 
                 <div class="settings-footer">
-                    <button id="saveSettingsBtn" class="toolbar-btn">save to atrium</button>
+                    <button id="saveSettingsBtn" class="toolbar-btn">save to Atrium</button>
                 </div>
             </div>
 
             <div class="tab-pane" id="presetsTab">
                 <div class="presets-list" data-version="1.1.0">
                     <div class="preset-item">
-                        <span>Preset 1</span>
+                        <span class="preset-label">Preset 1</span>
                         <div class="preset-actions">
                             <button class="preset-download-btn" data-preset="1">download</button>
                             <button class="preset-upload-btn" data-preset="1">upload</button>
                         </div>
                     </div>
                     <div class="preset-item">
-                        <span>Preset 2</span>
+                        <span class="preset-label">Preset 2</span>
                         <div class="preset-actions">
                             <button class="preset-download-btn" data-preset="2">download</button>
                             <button class="preset-upload-btn" data-preset="2">upload</button>
                         </div>
                     </div>
                     <div class="preset-item">
-                        <span>Preset 3</span>
+                        <span class="preset-label">Preset 3</span>
                         <div class="preset-actions">
                             <button class="preset-download-btn" data-preset="3">download</button>
                             <button class="preset-upload-btn" data-preset="3">upload</button>
                         </div>
                     </div>
                     <div class="preset-item">
-                        <span>Preset 4</span>
+                        <span class="preset-label">Preset 4</span>
                         <div class="preset-actions">
                             <button class="preset-download-btn" data-preset="4">download</button>
                             <button class="preset-upload-btn" data-preset="4">upload</button>
                         </div>
                     </div>  
                     <div class="preset-item">
-                        <span>Preset 5</span>
+                        <span class="preset-label">Preset 5</span>
                         <div class="preset-actions">
                             <button class="preset-download-btn" data-preset="5">download</button>
                             <button class="preset-upload-btn" data-preset="5">upload</button>
@@ -106,13 +102,10 @@
             <div class="tab-pane" id="firmwareTab">
                 <div id="release-notes">
                 </div>
+                <br/><br/>
                 <div class="firmware-panel">
-                    <button id="updateToLatestBtn">Update to latest</button>
-                    <button id="updateFromFileBtn">Update from file</button>
- <!--                    <button id="enterBootloaderBtn" class="toolbar-btn hidden">Enter bootloader mode</button>
-                    <div id="readyButtonDiv" style="display: 'none'">
-                        <button id="readyForUpdate">Prepare for update</button>
-                    </div> -->
+                    <button class="preset-download-btn" id="updateToLatestBtn">Update to latest</button>
+                    <button class="preset-download-btn" id="updateFromFileBtn">Update from file</button>
                     <p>
                     </p>
                       <form id="configForm">
@@ -120,11 +113,10 @@
                           <div id="firmwareFileUploadDiv">
                             Choose firmware file:
                             <input type="file" id="firmwareFile" name="file" disabled="true"/>
-                          </div>
-                          <p>
-                            Only click the button once you're ready to begin the update!<br>
-                            <button id="download" disabled="true">Update</button>
+                            <p>
+                            <button class="preset-download-btn" id="downloadBtn" disabled="true">Update</button>
                           </p>
+                          </div>
                         </fieldset>
                         <div class="log" id="downloadLog"></div>
                       </form>

@@ -281,7 +281,7 @@ var device = null;
     function resetState() {
         let connectButton = document.querySelector("#connect");
         let detachButton = document.querySelector("#detach");
-        let downloadButton = document.querySelector("#download");
+        let downloadButton = document.querySelector("#downloadBtn");
         let uploadButton = document.querySelector("#upload");
         let statusDisplay = document.querySelector("#status");
         let infoDisplay = document.querySelector("#usbInfo");
@@ -310,7 +310,7 @@ var device = null;
     function dfuUtil() {
         let connectButton = document.querySelector("#connect");
         let detachButton = document.querySelector("#detach");
-        let downloadButton = document.querySelector("#download");
+        let downloadButton = document.querySelector("#downloadBtn");
         let uploadButton = document.querySelector("#upload");
         let statusDisplay = document.querySelector("#status");
         let infoDisplay = document.querySelector("#usbInfo");
@@ -374,9 +374,22 @@ var device = null;
         }
 
         updateToLatestButton.addEventListener("click", updateFlow);
+
+        downloadButton.addEventListener("click", function(event) {
+            event.preventDefault();
+            event.stopPropagation();
+            updateFlow();
+        });
+
         updateFromFileButton.addEventListener("click", function() {
             updatingFromFile = true;
-            updateFlow();
+            updatePane.style.display = 'block';
+            updateFromFileDiv.style.display = 'block';
+
+            // DFU
+            downloadButton.disabled = false;
+            firmwareFileField.disabled = false;
+            // updateFlow();
         });
 
         // readyForUpdateButton.addEventListener("click", function() {
@@ -513,13 +526,7 @@ var device = null;
             // statusDisplay.textContent = 'Connected!';
             updatePane.style.display = 'block';
 
-            if (updatingFromFile) {
-                updateFromFileDiv.style.display = 'block';
-            }
 
-            // DFU
-            downloadButton.disabled = false;
-            firmwareFileField.disabled = false;
 
             if (device.memoryInfo) {
                 let segment = device.getFirstWritableSegment();

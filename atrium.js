@@ -42,6 +42,8 @@ class atriumConnection {
             const textEncoder = new TextEncoderStream();
             this.writableStreamClosed = textEncoder.readable.pipeTo(this.port.writable);
             this.writer = textEncoder.writable.getWriter();
+            this.write("^^v");
+            let { value, done } = await this.reader.read();
 
             // todo: break into a separate function, where we flush the entire atrium output stream until we get ^^v...
             // shim: grab the version number before anything else.
@@ -197,6 +199,7 @@ class AtriumManagerApp {
         };
 
         this.connectBtn = document.getElementById('atriumConnectionBtn');
+        this.connectedVersion = document.getElementById('connectedVersion');
 
         this.tabButtons = Array.from(
             document.querySelectorAll('.tab-btn')
@@ -311,16 +314,14 @@ class AtriumManagerApp {
         if (connected) {
             this.connectBtn.textContent = 'connected';
             this.connectBtn.classList.add('connected');
-            this.enterBootloaderBtn.classList.toggle('hidden', false);
             this._checkVersioning();
         } else {
             this.connectBtn.textContent = 'connect';
             this.connectBtn.classList.remove('connected');
-            this.enterBootloaderBtn.classList.toggle('hidden', true);
-
             if (error) {
                 console.warn('atrium connection error:', error);
             }
+            this.connectedVersion.textContent = '';
             this._checkVersioning();
         }
     }
@@ -343,6 +344,9 @@ class AtriumManagerApp {
             this.enableDivContent(div);
           }
         });
+        if (this.atrium.isConnected && this.atrium.version != "0.0.0") {
+            this.connectedVersion.textContent = `current version: ${this.atrium.version}`;
+        }
     }
 
     _bindSettingsEvents() {
@@ -611,8 +615,8 @@ class AtriumManagerApp {
         ).name;
         console.log(this.firmwareFilename);
         // TODO: point to whimsical server, and insert the dfu filename that we grab from the asset
-        const dfuUrl = `https://atrium.whimsicalraps.com/firmware/${this.firmwareFilename}`;
-
+        // const dfuUrl = `https://atrium.whimsicalraps.com/firmware/${this.firmwareFilename}`;
+        const dfuUrl = "http://localhost:8000/atrium_v1.1.0b1.dfu"
         const response = await fetch(dfuUrl);
 
         if (!response.ok) {
