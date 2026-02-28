@@ -44,7 +44,6 @@ body {
 }
 
 .connection-btn {
-
     background: black;
     border: 2px solid var(--phosphor);
     color: var(--phosphor);
@@ -139,6 +138,14 @@ body {
 
 .preset-upload-btn,
 .preset-download-btn {
+    background: black;
+    border: 1px solid var(--phosphor);
+    color: var(--phosphor);
+    font-family: monospace;
+    padding: 1px 3px 1px 3px;
+}
+
+.update-btn {
     background: black;
     border: 1px solid var(--phosphor);
     color: var(--phosphor);
