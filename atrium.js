@@ -441,7 +441,7 @@ class AtriumManagerApp {
                     // done assembling the preset, so then...
                     const presetNumber = this.pendingDownloadPreset;
                     this._downloadFile(
-                        `preset_${presetNumber}.lua`,
+                        `patch_${presetNumber}.lua`,
                         this.tempPreset
                     );
                     // free the pending preset so we can download another.
