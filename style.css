@@ -4,12 +4,12 @@
     --phosphor: #00ff00;
     --phosphor-dim: #00aa00;
     --phosphor-bright: #66ff99;
+    --phosphor-backlight: #005500;
 }
 
 * {
     box-sizing: border-box;
     margin: 0;
-    padding: 0;
 }
 
 body {
@@ -24,6 +24,20 @@ body {
     animation: flicker 0.15s infinite;
 }
 
+hr {
+    border: 1px dotted var(--phosphor);
+}
+
+progress {
+  -webkit-appearance: none;
+  appearance: none; 
+  width: 100%;
+  height: 15px;
+  border-radius: 0;
+  background: black;
+  background-color: black;
+  accent-color: var(--phosphor);
+}
 
 .app-container {
     flex: 1;
@@ -52,10 +66,26 @@ body {
     font-family: monospace;
 }
 
+.connection-btn.pulsing {
+    border: 2px dotted var(--phosphor);
+    animation: pulse 3s infinite ease-in-out;
+}
+
+@keyframes pulse {
+    0%, 100% {
+        background: var(--phosphor-backlight);
+    }
+    50% {
+        background: var(--phosphor-dim);
+    }
+}
+
 .connection-btn:hover {
     background: #002200;
     color: var(--phosphor-bright);
 }
+
+
 
 .workspace {
     width: 75vmin;
@@ -91,9 +121,6 @@ body {
     color: var(--phosphor-bright);
 }
 
-/* ==========================================
-   MAIN ATM SCREEN
-   ========================================== */
 
 .tab-content {
     flex: 1;
@@ -121,11 +148,6 @@ body {
     width: 100%;
 }
 
-/* ==========================================
-   TERMINAL COMPONENTS
-   ========================================== */
-
-/*button,*/
 .primary-btn,
 .toolbar-btn {
     background: black;
@@ -167,7 +189,7 @@ select:disabled {
     cursor: not-allowed;
 }
 
-.setting-item,
+/*.setting-item,*/
 .preset-item,
 .firmware-log {
     background: black;
@@ -176,7 +198,7 @@ select:disabled {
     margin-bottom: 12px;
 }
 
-.setting-item,
+/*.setting-item,*/
 .preset-item {
     display: flex;
     justify-content: space-between;
@@ -194,6 +216,50 @@ select:disabled {
     font-family: monospace;
 }
 
+
+.setting-item {
+    background: black;
+    border: 1px solid var(--phosphor);
+    padding: 8px;
+    margin-bottom: 12px;
+
+    display: flex;
+    flex-direction: column; /* stack vertically */
+}
+
+/* Row containing label + select */
+.setting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* Keeps label and ? together */
+.label-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.setting-item select {
+    background: black;
+    border: 1px solid var(--phosphor);
+    color: var(--phosphor);
+    font-family: monospace;
+}
+
+.setting-info {
+    max-height: 0;
+    overflow: hidden;
+    font-size: 0.9em;
+    color: var(--phosphor);
+}
+
+.setting-item.expanded .setting-info {
+    max-height: 200px;
+    margin-top: 8px;
+}
+
 .firmware-log {
     min-height: 160px;
     resize: none;
@@ -201,17 +267,16 @@ select:disabled {
     color: var(--phosphor);
 }
 
-/* ==========================================
-   STATUS LIGHT
-   ========================================== */
-
-.status-indicator {
-    width: 10px;
-    height: 10px;
-    background: #003300;
+.update-preamble {
+    font-size: 0.75rem;
+    color: var(--phosphor);
 }
 
-.status-indicator.connected {
-    background: var(--phosphor);
-    box-shadow: 0 0 8px var(--phosphor);
+.firmware-file-upload-pane {
+    border: 1px dotted;
+    padding: 8px;
+}
+
+code {
+    background-color: grey;
 }

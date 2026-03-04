@@ -9,11 +9,10 @@
 <body>
     <div class="app-container">
         <div class="header">
-            <button id="atriumConnectionBtn" class="connection-btn">connect</button>
+            <button id="atriumConnectionBtn" class="connection-btn pulsing">connect</button>
             <span id="connectedVersion"></span>
         </div>
     <div class="workspace device-manager">
-        <!-- TODO: glow connect button -->
         <!-- TODO: tooltips -->
         <div class="tab-bar">
             <button class="tab-btn" data-tab="settingsTab">Settings</button>
@@ -28,30 +27,68 @@
             </div>
             <div class="tab-pane" id="settingsTab">
                 <div class="settings-list">
-                    <div class="setting-item" data-version="1.1.0">
+<!--                     <div class="setting-item" data-version="1.1.0">
                         <label>BBD filter</label>
+
                         <select id="bbd">
                             <option value="normal">normal</option>
                             <option value="grit">grit</option>
                         </select>
+                    </div> -->
+                    <div class="setting-item" data-version="1.1.0">
+                        <div class="setting-row">
+                            <div class="label-group">
+                                <label>BBD filter</label>
+                                <button class="info-toggle" type="button">?</button>
+                            </div>
+
+                            <select id="bbd">
+                                <option value="normal">normal</option>
+                                <option value="grit">grit</option>
+                            </select>
+                        </div>
+
+                        <div class="setting-info">
+                            As of Atrium v1.1, <code>normal</code> softens the presence of unwanted artifacts in the analog bucket brigade device signal chain. Since this might change the desired tonality of <code>spectre</code>-heavy patches, you can return to the original v1.0 settings with <code>grit</code>.
+                        </div>
                     </div>
 
                     <div class="setting-item" data-version="1.1.0">
-                        <label>Touchplate sensitivity</label>
-                        <select id="touchplate">
-                            <option value="normal">normal</option>
-                            <option value="sensitive">sensitive</option>
-                            <option value="hyper">hyper</option>
-                        </select>
+                        <div class="setting-row">
+                            <div class="label-group">
+                                <label>Touchplate sensitivity</label>
+                                <button class="info-toggle" type="button">?</button>
+                            </div>
+
+                            <select id="touchplate">
+                                <option value="normal">normal</option>
+                                <option value="sensitive">sensitive</option>
+                                <option value="hyper">hyper</option>
+                            </select>
+                        </div>
+
+                        <div class="setting-info">
+                            This setting adjusts the sensitivity of touchplates across Atrium. We recommend trying different modes, as they may bring new depth to your interactions.
+                        </div>                       
                     </div>
 
                     <div class="setting-item" data-version="1.1.0">
-                        <label>LED brightness</label>
-                        <select id="led">
-                            <option value="normal">normal</option>
-                            <option value="dim">dim</option>
-                            <option value="bright">bright</option>
-                        </select>
+                        <div class="setting-row">
+                            <div class="label-group">
+                                <label>LED brightness</label>
+                                <button class="info-toggle" type="button">?</button>
+                            </div>
+
+                            <select id="led">
+                                <option value="normal">normal</option>
+                                <option value="dim">dim</option>
+                                <option value="bright">bright</option>
+                            </select>
+                        </div>
+
+                        <div class="setting-info">
+                            Though we find Atrium's default LED level to have a nice legible balance, playing in either exceedingly dark environments or outside in the daylight can demand different baselines. Depending on your physical setting, we encourage switching between <code>normal</code>, <code>dim</code>, and <code>bright</code>.
+                        </div>    
                     </div>
                 </div>
 
@@ -61,37 +98,40 @@
             </div>
 
             <div class="tab-pane" id="presetsTab">
+                <div>To save a preset from Atrium to your computer, use the download button. Its name will auto-populate as preset_X.lua, though feel free to rename it – just be sure to keep the .lua extension!. Your curiosity might compel you to open the file, which will give the first peek behind the curtain into Atrium's data blueprint. The Lua-savvy among us may even feel tempted to edit the file, but we do not fully encourage this, as Atrium does not yet have an easy way to report load failures back to you. But you gotta at least take a gander.</div><br/>
+
+                <div>To load a preset onto Atrium from your computer, simply click the upload button and select the Lua file you'd like to save to that slot. Please keep aware that this will overwrite the existing preset, so download before you upload. Since you can rename the file for your own storage conventions, the file you upload doesn't need to have the preset_X.lua naming, but it must be a Lua file formatted as expected.</div><br/>
                 <div class="presets-list" data-version="1.1.0">
                     <div class="preset-item">
-                        <span class="preset-label">Patch 1</span>
+                        <span class="preset-label" data-preset="1">Patch 1</span>
                         <div class="preset-actions">
                             <button class="preset-download-btn" data-preset="1">download</button>
                             <button class="preset-upload-btn" data-preset="1">upload</button>
                         </div>
                     </div>
                     <div class="preset-item">
-                        <span class="preset-label">Patch 2</span>
+                        <span class="preset-label" data-preset="2">Patch 2</span>
                         <div class="preset-actions">
                             <button class="preset-download-btn" data-preset="2">download</button>
                             <button class="preset-upload-btn" data-preset="2">upload</button>
                         </div>
                     </div>
                     <div class="preset-item">
-                        <span class="preset-label">Patch 3</span>
+                        <span class="preset-label" data-preset="3">Patch 3</span>
                         <div class="preset-actions">
                             <button class="preset-download-btn" data-preset="3">download</button>
                             <button class="preset-upload-btn" data-preset="3">upload</button>
                         </div>
                     </div>
                     <div class="preset-item">
-                        <span class="preset-label">Patch 4</span>
+                        <span class="preset-label" data-preset="4">Patch 4</span>
                         <div class="preset-actions">
                             <button class="preset-download-btn" data-preset="4">download</button>
                             <button class="preset-upload-btn" data-preset="4">upload</button>
                         </div>
                     </div>  
                     <div class="preset-item">
-                        <span class="preset-label">Patch 5</span>
+                        <span class="preset-label" data-preset="5">Patch 5</span>
                         <div class="preset-actions">
                             <button class="preset-download-btn" data-preset="5">download</button>
                             <button class="preset-upload-btn" data-preset="5">upload</button>
@@ -102,15 +142,26 @@
 
             <div class="tab-pane" id="firmwareTab">
                 <div id="release-notes">
+                    ...
                 </div>
-                <br/><br/>
+                <br/><hr/>
+                <br/>
+                <div class="update-preamble">
+                    <p>Note that the update process will place your Atrium into 'bootloader mode', or Device Firmware Update (DFU) mode, which will make it unresponsive until it reboots. Once the update begins, do not unplug Atrium until you are told its safe to do so.</p>
+                    <ul>
+                        <li>To update Atrium to the most recent stable release, click Update to latest.</li>
+                        <li>To load a firmware that isn't the most recent stable release, click Update from file and choose the .dfu file you want to load via the dialog box that pops up. Click the second Update button.</li>
+                    </ul>
+                    <p>Because of browser security protocols, you now will be prompted to connect to the DFU'd Atrium. If you do not wish to proceed, click 'Cancel' and disconnect your Atrium – cycle its power to return to its standard operation. Once you connect to the DFU'd Atrium, you must proceed with the rest of the firmware flashing process. Wait for confirmation that the firmware has flashed and only disconnect when the Clerk tells you it's now safe to.</p><br/>
+                </div>
                 <div class="firmware-panel">
                     <button class="update-btn" id="updateToLatestBtn">Update to latest</button>
                     <button class="update-btn" id="updateFromFileBtn">Update from file</button>
                     <p>
                     </p>
                       <form id="configForm">
-                        <fieldset id="updatePane" style="hidden: true">
+                        <br/>
+                        <fieldset id="updatePane" class="firmware-file-upload-pane" style="hidden: true">
                           <div id="firmwareFileUploadDiv">
                             Choose firmware file:
                             <input type="file" id="firmwareFile" name="file" disabled="true"/>

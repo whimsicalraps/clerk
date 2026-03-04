@@ -46,8 +46,8 @@ class atriumConnection {
             // todo: break into a separate function, where we flush the entire atrium output stream until we get ^^v...
             // shim: grab the version number before anything else.
             this.write("^^v");
-            let { value, done } = await this.reader.read();
-            this.write("^^v");
+            // let { value, done } = await this.reader.read();
+            // this.write("^^v");
 
             this.startReading();
 
@@ -212,6 +212,10 @@ class AtriumManagerApp {
             document.querySelectorAll('.preset-upload-btn')
         );
 
+        this.presetLabels = Array.from(
+            document.querySelectorAll('.preset-label')
+        );
+
         // hidden file upload to be reused for each preset
         this.presetFileInput = document.createElement('input');
         this.presetFileInput.type = 'file';
@@ -233,6 +237,12 @@ class AtriumManagerApp {
 
         this._checkVersioning();
 
+        document.querySelectorAll('.info-toggle').forEach(button => {
+            button.addEventListener('click', function () {
+                const item = this.closest('.setting-item');
+                item.classList.toggle('expanded');
+            });
+        });
 
         // bindings
         this._bindTabEvents();
@@ -298,10 +308,12 @@ class AtriumManagerApp {
         if (!this.connectBtn) return;
 
         if (connected) {
+            this.connectBtn.classList.remove('pulsing');
             this.connectBtn.textContent = 'connected';
             this.connectBtn.classList.add('connected');
             this._checkVersioning();
         } else {
+            this.connectBtn.classList.add('pulsing');
             this.connectBtn.textContent = 'connect';
             this.connectBtn.classList.remove('connected');
             if (error) {
@@ -468,6 +480,14 @@ class AtriumManagerApp {
                     let version = line.substring(start, end);
                     this.atrium.version = version.slice(1);  // slice off v
                     this._checkVersioning();
+                } else if (line.includes("wp")) {
+                    const writtenPreset = line.match(/\d+/)[0];
+                    let match = this.presetLabels.find(
+                      el => el.dataset.preset === writtenPreset
+                    );
+                    if (match) { 
+                        match.textContent = `Patch ${writtenPreset}`;
+                    }
                 }
             }
             return;
@@ -517,18 +537,22 @@ class AtriumManagerApp {
             const text = reader.result;
 
             try {
-                // TODO: get byte size and send to atrium?
+                console.log(this.presetLabels);
+                let match = this.presetLabels.find(
+                  el => el.dataset.preset == this.pendingUploadPreset
+                );
+                console.log(match);
+                match.textContent = `Patch ${this.pendingUploadPreset} uploading...`;
+
                 const lines = text.split(/\r?\n/);
                 // ^^sc for scroll, ^^s1 .. ^^s5 for presets 1 to 5, ^^s0 for template.
                 await this.atrium.write(`^^s${this.pendingUploadPreset}\n`);
                 await this.delay(200);
                 for (const line of lines) {
-                    console.log(`line: ${line}`);
                     await this.atrium.writeLine(line);
                     await this.delay(1);
                 }
                 await this.delay(100);
-                // TODO: preset staging?
                 await this.atrium.write("^^w"); // or ^^e to execute immediately.
                 console.log(
                     `uploaded preset ${this.pendingUploadPreset}`,
@@ -565,11 +589,8 @@ class AtriumManagerApp {
         const releaseNotesElement = document.getElementById("release-notes");
 
         if (releaseNotesElement) {
-            // todo: make a class for this.
             releaseNotesElement.innerHTML = `
                 <h2>${this.release.name || this.release.tag_name}</h2>
-                <p>Version: ${this.release.tag_name}</p>
-                <hr>
                 <pre style="white-space: pre-wrap;">${this.release.body.split('\r')[0]}</pre>
             `;
         }
@@ -584,7 +605,9 @@ class AtriumManagerApp {
         ).name;
 
         // TODO: point to whimsical server, and insert the dfu filename that we grab from the asset
-        const dfuUrl = `https://atrium.whimsicalraps.com/firmware/${this.firmwareFilename}`;
+        // const dfuUrl = `https://atrium.whimsicalraps.com/firmware/${this.firmwareFilename}`;
+        const dfuUrl = `http://localhost:8000/atrium.dfu`;
+
         const response = await fetch(dfuUrl);
 
         if (!response.ok) {
