@@ -604,7 +604,6 @@ class AtriumManagerApp {
             asset.name.toLowerCase().endsWith(".dfu")
         ).name;
 
-        // TODO: point to whimsical server, and insert the dfu filename that we grab from the asset
         const dfuUrl = `https://atrium.whimsicalraps.com/firmware/${this.firmwareFilename}`;
 
         try {
