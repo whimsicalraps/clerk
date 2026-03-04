@@ -605,17 +605,15 @@ class AtriumManagerApp {
         ).name;
 
         // TODO: point to whimsical server, and insert the dfu filename that we grab from the asset
-        // const dfuUrl = `https://atrium.whimsicalraps.com/firmware/${this.firmwareFilename}`;
-        const dfuUrl = `http://localhost:8000/atrium.dfu`;
+        const dfuUrl = `https://atrium.whimsicalraps.com/firmware/${this.firmwareFilename}`;
 
-        const response = await fetch(dfuUrl);
-
-        if (!response.ok) {
-          throw new Error(`Failed to fetch DFU file: ${response.status} ${response.statusText}`);
+        try {
+            const response = await fetch(dfuUrl);
+            this.firmware = await response.arrayBuffer();
+        } catch (error) {
+            console.error(`Failed to fetch DFU file: ${error}`);
         }
 
-        // todo: fetch this ONLY if they nav to the firmware page and only if they actually need to go to the new version.
-        this.firmware = await response.arrayBuffer();
         this.renderRelease();
     }
 
