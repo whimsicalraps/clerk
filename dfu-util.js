@@ -524,7 +524,7 @@ var device = null;
 
             // Display basic USB information
             // statusDisplay.textContent = 'Connected!';
-            updatePane.style.display = 'block';
+            // updatePane.style.display = 'block';
 
 
 
