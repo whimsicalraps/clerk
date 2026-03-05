@@ -667,6 +667,11 @@ class AtriumManagerApp {
 
 var botanist = new AtriumManagerApp();
 window.addEventListener('DOMContentLoaded', () => {
-  window.app = botanist;
+    if ('serial' in navigator) {
+        window.app = botanist;
+    } else {
+        document.getElementById('splash-text').textContent = "please use a browser which supports serial and webusb!";
+        document.getElementById('atriumConnectionBtn').disabled = true;
+    }
 });
 

@@ -4,65 +4,6 @@ var device = null;
 
     let serialPort = null;
 
-
-    // async function readVersion(port) {
-    //     const timeoutMs = 1000;
-    //     const encoder = new TextEncoder();
-    //     const decoder = new TextDecoder();
-
-    //     const writer = port.writable.getWriter();
-    //     await writer.write(encoder.encode("^^v\n"));
-    //     writer.releaseLock();
-
-    //     const reader = port.readable.getReader();
-
-    //     let buffer = "";
-    //     const start = Date.now();
-
-    //     try {
-    //         while (Date.now() - start < timeoutMs) {
-    //             let lineBuffer = '';
-    //             const { value, done } = await reader.read();
-    //             if (done) break;
-    //             if (value) {
-    //                 lineBuffer += decoder.decode(value, { stream: true });
-    //                 // match bc ^^version doesn't have newline.
-    //                 const match = lineBuffer.match(/version\('([^']+)'\)/);
-    //                 if (match) {
-    //                     return match[1]; 
-    //                 }
-    //             }   
-    //         }
-    //         throw new Error("Timeout waiting for response");
-    //     } finally {
-    //         reader.releaseLock();
-    //     }
-    // }
-
-    // async function getVersionThenEnterBootloader() {
-    //     if (!("serial" in navigator)) {
-    //         throw new Error("Web Serial API not supported");
-    //     }
-
-    //     const port = await navigator.serial.requestPort();
-    //     await port.open({ baudRate: 115200 });
-
-    //     await new Promise(r => setTimeout(r, 100));
-
-    //     const version = await readVersion(port);
-    //     document.querySelector("#deviceVersion").textContent = version;
-    //     versionDiv.style.display = 'block';
-
-    //     await new Promise(r => setTimeout(r, 100));
-
-    //     const encoder = new TextEncoder();
-    //     const writer = port.writable.getWriter();
-    //     await writer.write(encoder.encode("^^b\n"));
-    //     writer.releaseLock();
-
-    //     await port.close();
-    // }
-
     function hex4(n) {
         let s = n.toString(16)
         while (s.length < 4) {
@@ -300,11 +241,7 @@ var device = null;
         let updateFromFileDiv = document.querySelector("#firmwareFileUploadDiv");
         updateFromFileDiv.style.display = 'none';
         let updatingFromFile = false;
-        // let versionDiv = document.querySelector("#versionDiv");
-        // readyForUpdateButton.disable = true;
-        // readyForUpdateButtonDiv.style.display = 'none';
         updatePane.style.display = 'none';
-        // versionDiv.style.display = 'none';
     }
 
     function dfuUtil() {
@@ -329,32 +266,7 @@ var device = null;
         let updateFromFileDiv = document.querySelector("#firmwareFileUploadDiv");
         updateFromFileDiv.style.display = 'none';
         let updatingFromFile = false;
-        // let versionDiv = document.querySelector("#versionDiv");
-        // readyForUpdateButton.disable = true;
-        // readyForUpdateButtonDiv.style.display = 'none';
         updatePane.style.display = 'none';
-        // versionDiv.style.display = 'none';
-
-
-        // enterBootloaderButton.addEventListener("click", async () => {
-        //     try {
-        //         statusDisplay.textContent = "";
-        //         statusDisplay.textContent = "Switching to bootloader mode...";
-
-        //         await getVersionThenEnterBootloader();
-        //         statusDisplay.textContent = "Activated bootloader mode.";
-
-        //         readyForUpdateButtonDiv.style.display = 'block';
-
-        //         enterBootloaderButton.textContent = 'Connected!'
-        //         enterBootloaderButton.disabled = true;
-        //         readyForUpdateButton.disabled = false;
-        //         readyForUpdateButtonDiv.style.display = 'block';
-        //     } catch (error) {
-        //         console.error(error);
-        //         statusDisplay.textContent = "Serial error: " + error;
-        //     }
-        // });
 
         function updateFlow() {
             let filters = [ {vendorId: 1155, productId: 57105} ];
@@ -387,30 +299,9 @@ var device = null;
             updatePane.style.display = 'block';
             updateFromFileDiv.style.display = 'block';
 
-            // DFU
             downloadButton.disabled = false;
             firmwareFileField.disabled = false;
-            // updateFlow();
         });
-
-        // readyForUpdateButton.addEventListener("click", function() {
-        //     if (device) {
-        //         device.close().then(onDisconnect);
-        //         device = null;
-        //     } else {
-        //         let filters = [ {vendorId: 1155, productId: 57105} ];
-        //         botanist.atrium.writeLine("^^b");
-        //         navigator.usb.requestDevice({ 'filters': filters }).then(
-        //             async selectedDevice => {
-        //                 let interfaces = dfu.findDeviceDfuInterfaces(selectedDevice);
-        //                     await fixInterfaceNames(selectedDevice, interfaces);
-        //                     device = await connect(new dfu.Device(selectedDevice, interfaces[0]));
-        //             }
-        //         ).catch(error => {
-        //             console.log(error);
-        //         });
-        //     }
-        // });
 
         let configForm = document.querySelector("#configForm");
 
@@ -523,12 +414,6 @@ var device = null;
             clearLog(uploadLog);
             clearLog(downloadLog);
 
-            // Display basic USB information
-            // statusDisplay.textContent = 'Connected!';
-            // updatePane.style.display = 'block';
-
-
-
             if (device.memoryInfo) {
                 let segment = device.getFirstWritableSegment();
                 if (segment) {
@@ -559,8 +444,6 @@ var device = null;
             } else {
                 console.log("using the firmware file provided");
             }
-            // event.preventDefault();
-            // event.stopPropagation();
             if (!configForm.checkValidity()) {
                 configForm.reportValidity();
                 return false;
@@ -614,67 +497,6 @@ var device = null;
             }
 
         }
-
-        // downloadButton.addEventListener('click', async function(event) {
-        //     if (firmwareFile == null) {
-        //         console.log("no firmware, using the botanist prebaked one...");
-        //         firmwareFile = botanist.firmware;
-        //     } else {
-        //         console.log("using the firmware file provided");
-        //     }
-        //     event.preventDefault();
-        //     event.stopPropagation();
-        //     if (!configForm.checkValidity()) {
-        //         configForm.reportValidity();
-        //         return false;
-        //     }
-
-        //     if (device && firmwareFile != null) {
-        //         setLogContext(downloadLog);
-        //         clearLog(downloadLog);
-        //         const beforeUnloadHandler = (event) => {
-        //           event.preventDefault(); 
-        //           event.returnValue = ''; 
-        //         };
-
-        //         window.addEventListener('beforeunload', beforeUnloadHandler);
-                                
-        //         try {
-        //             let status = await device.getStatus();
-        //             if (status.state == dfu.dfuERROR) {
-        //                 await device.clearStatus();
-        //             }
-        //         } catch (error) {
-        //             device.logWarning("Failed to clear status");
-        //         }
-        //         await device.do_download(transferSize, firmwareFile, manifestationTolerant).then(
-        //             () => {
-        //                 window.removeEventListener('beforeunload', beforeUnloadHandler);
-        //                 resetState();
-        //                 logInfo("Done! Atrium is updated.");
-        //                 logInfo("Please reconnect.");
-        //                 setLogContext(null);
-        //                 if (!manifestationTolerant) {
-        //                     device.waitDisconnected(5000).then(
-        //                         dev => {
-        //                             onDisconnect();
-        //                             device = null;
-        //                         },
-        //                         error => {
-        //                             // It didn't reset and disconnect for some reason...
-        //                             console.log("Device unexpectedly tolerated manifestation.");
-        //                         }
-        //                     );
-        //                 }
-        //             },
-        //             error => {
-        //                 logError(error);
-        //                 setLogContext(null);
-        //             }
-        //         )
-        //     }
-
-        // });
 
         // Check if WebUSB is available
         if (typeof navigator.usb !== 'undefined') {
