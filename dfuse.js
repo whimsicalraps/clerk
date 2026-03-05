@@ -191,9 +191,9 @@ var dfuse = {};
 
         let bytesErased = 0;
         const bytesToErase = endAddr - addr;
-        if (bytesToErase > 0) {
-            this.logProgress(bytesErased, bytesToErase);
-        }
+        // if (bytesToErase > 0) {
+        //     this.logProgress(bytesErased, bytesToErase);
+        // }
 
         while (addr < endAddr) {
             if (segment.end <= addr) {
@@ -203,7 +203,7 @@ var dfuse = {};
                 // Skip over the non-erasable section
                 bytesErased = Math.min(bytesErased + segment.end - addr, bytesToErase);
                 addr = segment.end;
-                this.logProgress(bytesErased, bytesToErase);
+                // this.logProgress(bytesErased, bytesToErase);
                 continue;
             }
             const sectorIndex = Math.floor((addr - segment.start)/segment.sectorSize);
@@ -214,7 +214,7 @@ var dfuse = {};
             await this.dfuseCommand(dfuse.ERASE_SECTOR, sectorAddr, 4);
             addr = sectorAddr + segment.sectorSize;
             bytesErased += segment.sectorSize;
-            this.logProgress(bytesErased, bytesToErase);
+            // this.logProgress(bytesErased, bytesToErase);
         }
     };
 
@@ -308,13 +308,17 @@ dfuse.Device.prototype.do_download = async function(xfer_size, data, manifestati
     this.logInfo("Starting update -- do not disconnect Atrium or close this page.");
 
     const expected_size = elements.reduce((accumulator, element) => accumulator + element.size, 0);
-    const progressBarMax = expected_size + elements.length;
+    const progressBarMax = expected_size * 2;
     let progress = 0;
     // this.logInfo("Erasing memory");
     console.log("erasing memory...");
 
     var elementIdx = 0;
+    var halfway = progressBarMax/2;
+    this.logProgress(0, progressBarMax);
     for (const elem of elements) {
+        progress += halfway/elements.length;
+        this.logProgress(progress, progressBarMax);
         const segment = this.getSegment(elem.addr);
         if (!segment) {
             console.error(`Element address 0x${elem.addr.toString(16)} outside of memory map bounds`); // should never happen!
@@ -323,7 +327,6 @@ dfuse.Device.prototype.do_download = async function(xfer_size, data, manifestati
         await this.erase(elem.addr, elem.size);
         // this.logInfo(`Erased region at 0x${elem.addr.toString(16)}, size ${elem.size}`);
         console.log(`Erased region at 0x${elem.addr.toString(16)}, size ${elem.size}`);
-        // this.logProgress(progress++, progressBarMax);
     }
 
     // this.logInfo("Copying data from browser to Atrium");

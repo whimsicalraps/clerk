@@ -277,6 +277,10 @@ select:disabled {
     padding: 8px;
 }
 
+.info-toggle {
+    background-color: black;
+    color: var(--phosphor);
+}
 code {
     background-color: grey;
 }

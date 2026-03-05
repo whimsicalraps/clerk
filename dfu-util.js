@@ -360,6 +360,7 @@ var device = null;
             let filters = [ {vendorId: 1155, productId: 57105} ];
             if (botanist.atrium.isConnected) {
                 botanist.atrium.writeLine("^^b");
+                botanist.atrium.updating = true;
             }
             navigator.usb.requestDevice({ 'filters': filters }).then(
                 async selectedDevice => {
@@ -590,6 +591,8 @@ var device = null;
                         logInfo("Done! Atrium is updated.");
                         logInfo("Please reconnect.");
                         setLogContext(null);
+                        botanist.atrium.updating = false;
+                        botanist._updateConnectionUI();
                         if (!manifestationTolerant) {
                             device.waitDisconnected(5000).then(
                                 dev => {

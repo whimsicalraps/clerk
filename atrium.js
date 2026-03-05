@@ -16,6 +16,7 @@ class atriumConnection {
         this._textEncoder = new TextEncoder();
 
         this.version = "0.0.0";
+        this.updating = false;
     }
 
     async connect() {
@@ -311,21 +312,27 @@ class AtriumManagerApp {
             this.connectBtn.classList.remove('pulsing');
             this.connectBtn.textContent = 'connected';
             this.connectBtn.classList.add('connected');
+            if (document.getElementById('splash').classList.contains('active')) {
+                this.switchTab('settingsTab');
+            }
             this._checkVersioning();
         } else {
             this.connectBtn.classList.add('pulsing');
-            this.connectBtn.textContent = 'connect';
+            if (this.atrium.updating) {
+                this.connectBtn.textContent = 'atrium in update mode...';
+            } else {
+                this.connectBtn.textContent = 'connect';
+                this._checkVersioning();
+            }
             this.connectBtn.classList.remove('connected');
             if (error) {
                 console.warn('atrium connection error:', error);
             }
             this.connectedVersion.textContent = '';
-            this._checkVersioning();
         }
     }
 
     _checkVersioning() {
-        // todo: figure out datamodel for sending stuff to atrium per version?
         // preset checking...
         if (!this.isVersionGreater("1.1.0", this.atrium.version)) {
             this.atrium.writeLine("gget()");
