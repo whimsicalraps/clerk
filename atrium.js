@@ -482,7 +482,7 @@ class AtriumManagerApp {
                     );
                     this._setSettingsOnConnect(settings);
                 } else if (line.includes("version")) {
-                    var match = line.match(/version\('v?(\d+\.\d+\.\d+)'\)/)[1];
+                    var match = line.match(/\^\^version\('(?<version>v?\d+\.\d+\.\d+(?:[a-zA-Z0-9]+)?(?:-\d+-g[0-9a-fA-F]+)?)'\)/)[1];
                     this.atrium.version = match;
                     this._checkVersioning();
                 } else if (line.includes("wp")) {
