@@ -482,10 +482,8 @@ class AtriumManagerApp {
                     );
                     this._setSettingsOnConnect(settings);
                 } else if (line.includes("version")) {
-                    const start = line.indexOf("'") + 1;
-                    const end = line.lastIndexOf("'");
-                    let version = line.substring(start, end);
-                    this.atrium.version = version.slice(1);  // slice off v
+                    var match = line.match(/version\('v?(\d+\.\d+\.\d+)'\)/)[1];
+                    this.atrium.version = match;
                     this._checkVersioning();
                 } else if (line.includes("wp")) {
                     const writtenPreset = line.match(/\d+/)[0];
