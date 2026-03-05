@@ -251,8 +251,6 @@ class AtriumManagerApp {
         this._bindPresetEvents();
         this._bindConnectionEvents();
         this._bindSettingsEvents();
-        console.log("constructed");
-
 
         this.firmware = null;
     }
@@ -271,7 +269,6 @@ class AtriumManagerApp {
     }
 
     _writeSettingTemporarily(k, v) {
-        console.log(k, v);
         this.atrium.writeLine(`gset('${k}', '${v}')`);
     }
 
@@ -439,7 +436,6 @@ class AtriumManagerApp {
     }
 
     _handleSerialData(data) {
-        console.log("handling data: ", data);
         var line = data.replace(/\r/g, '');
         if (!line) return;
         
@@ -500,9 +496,7 @@ class AtriumManagerApp {
     }
 
     _setSettingsOnConnect(settings) {
-        console.log(settings);
         for (const [k, v] of Object.entries(settings)) {
-          console.log(`${k}: ${v}`);
           document.getElementById(k).value = v;
         }
     }
@@ -531,7 +525,6 @@ class AtriumManagerApp {
         this.presetFileInput.click();
     }
 
-    // upload...
     _handlePresetFileSelected() {
         const file = this.presetFileInput.files[0];
         if (!file || !this.pendingUploadPreset) return;
@@ -542,11 +535,9 @@ class AtriumManagerApp {
             const text = reader.result;
 
             try {
-                console.log(this.presetLabels);
                 let match = this.presetLabels.find(
                   el => el.dataset.preset == this.pendingUploadPreset
                 );
-                console.log(match);
                 match.textContent = `Patch ${this.pendingUploadPreset} uploading...`;
 
                 const lines = text.split(/\r?\n/);
