@@ -637,7 +637,9 @@ class AtriumManagerApp {
         );
 
         elements.forEach(el => {
-          el.disabled = true;
+            if (!el.classList.contains('info-toggle')) {
+                el.disabled = true;
+            }
         });
 
         const divs = div.querySelectorAll("div");
