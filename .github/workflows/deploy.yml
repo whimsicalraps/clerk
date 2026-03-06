@@ -20,4 +20,4 @@ jobs:
             cd ~/git_repos/atrium-web-manager
             git reset --hard
             git pull origin main
-            rsync -av --delete ~/git_repos/atrium-web-manager/* ~/atrium.whimsicalraps.com/clerk
+            rsync -av --delete ~/git_repos/atrium-web-manager/ ~/atrium.whimsicalraps.com/clerk/
