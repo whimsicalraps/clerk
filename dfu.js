@@ -576,7 +576,7 @@ var dfu = {};
         return this.poll_until(state => (state == idle_state));
     };
 
-    dfu.Device.prototype.do_download = async function(xfer_size, data, manifestationTolerant) {
+    dfu.Device.prototype.do_download = async function(xfer_size, data, manifestationTolerant, modernBootloader) {
         let bytes_sent = 0;
         let expected_size = data.byteLength;
         let transaction = 0;

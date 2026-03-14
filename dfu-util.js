@@ -269,7 +269,8 @@ var device = null;
         updatePane.style.display = 'none';
 
         function updateFlow() {
-            let filters = [ {vendorId: 1155, productId: 57105} ];
+            let filters = [ {vendorId: 0xcafe, productId: 0xdf11}, // atrium bootloader [write fw only]
+                            {vendorId: 0x0483, productId: 0xdf11} ]; // ST bootloader [also write bootloader]
             if (botanist.atrium.isConnected) {
                 botanist.atrium.writeLine("^^b");
                 botanist.atrium.updating = true;
@@ -278,8 +279,8 @@ var device = null;
                 async selectedDevice => {
                     let interfaces = dfu.findDeviceDfuInterfaces(selectedDevice);
                         await fixInterfaceNames(selectedDevice, interfaces);
-                        device = await connect(new dfu.Device(selectedDevice, interfaces[0]));
-                        beginDFU();
+                        device = await connect(new dfu.Device(selectedDevice, interfaces[0])); // forwards to DfuSE!
+                        beginDFU(device.device_.vendorId == 0xcafe); // true if we have modern bootloader
                 }
             ).catch(error => {
                 console.log(error);
@@ -306,7 +307,7 @@ var device = null;
         let configForm = document.querySelector("#configForm");
 
         let transferSizeField = document.querySelector("#transferSize");
-        let transferSize = parseInt(2048);
+        let transferSize = parseInt(1024);
         let dfuseUploadSizeField = document.querySelector("#dfuseUploadSize");
 
         let firmwareFileField = document.querySelector("#firmwareFile");
@@ -399,6 +400,7 @@ var device = null;
 
                             memorySummary += `\n${hexAddr8(segment.start)}-${hexAddr8(segment.end-1)} (${propertySummary})`;
                         }
+                        console.log(device.memoryInfo.segments);
                     }
                 }
             }
@@ -437,12 +439,12 @@ var device = null;
             }
         });
 
-        async function beginDFU() {
+        async function beginDFU(hasBootloader) {
             if (firmwareFile == null) {
-                console.log("no firmware, using the botanist prebaked one...");
+                console.log("updating to latest firmware from git.");
                 firmwareFile = botanist.firmware;
             } else {
-                console.log("using the firmware file provided");
+                console.log("using the provided firmware file.");
             }
             if (!configForm.checkValidity()) {
                 configForm.reportValidity();
@@ -467,7 +469,7 @@ var device = null;
                 } catch (error) {
                     device.logWarning("Failed to clear status");
                 }
-                await device.do_download(transferSize, firmwareFile, manifestationTolerant).then(
+                await device.do_download(transferSize, firmwareFile, manifestationTolerant, hasBootloader).then(
                     () => {
                         window.removeEventListener('beforeunload', beforeUnloadHandler);
                         resetState();
@@ -495,7 +497,6 @@ var device = null;
                     }
                 )
             }
-
         }
 
         // Check if WebUSB is available

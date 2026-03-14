@@ -30,35 +30,33 @@ var dfuse = {};
         const name = desc.substring(1, nameEndIndex).trim();
         const segmentString = desc.substring(nameEndIndex);
 
+        const segmentRegex = /\/(0x[0-9A-Fa-f]+)\/([^/]+)/g;
+        const sectorRegex = /(\d+)\*(\d+)([KMB])([a-g])/i;
+
+        const multipliers = { B:1, K:1024, M:1024*1024 };
+
         let segments = [];
-
-        const sectorMultipliers = {
-            ' ': 1,
-            'B': 1,
-            'K': 1024,
-            'M': 1048576
-        };
-
-        let contiguousSegmentRegex = /\/\s*(0x[0-9a-fA-F]{1,8})\s*\/(\s*[0-9]+\s*\*\s*[0-9]+\s?[ BKM]\s*[abcdefg]\s*,?\s*)+/g;
-        let contiguousSegmentMatch;
-        while (contiguousSegmentMatch = contiguousSegmentRegex.exec(segmentString)) {
-            let segmentRegex = /([0-9]+)\s*\*\s*([0-9]+)\s?([ BKM])\s*([abcdefg])\s*,?\s*/g;
-            let startAddress = parseInt(contiguousSegmentMatch[1], 16);
-            let segmentMatch;
-            while (segmentMatch = segmentRegex.exec(contiguousSegmentMatch[0])) {
-                let segment = {}
-                let sectorCount = parseInt(segmentMatch[1], 10);
-                let sectorSize = parseInt(segmentMatch[2]) * sectorMultipliers[segmentMatch[3]];
-                let properties = segmentMatch[4].charCodeAt(0) - 'a'.charCodeAt(0) + 1;
-                segment.start = startAddress;
-                segment.sectorSize = sectorSize;
-                segment.end = startAddress + sectorSize * sectorCount;
-                segment.readable = (properties & 0x1) != 0;
-                segment.erasable = (properties & 0x2) != 0;
-                segment.writable = (properties & 0x4) != 0;
+        let seg;
+        while ((seg = segmentRegex.exec(segmentString))) {
+            let startAddress = parseInt(seg[1], 16);
+            const entries = seg[2].split(",");
+            for (const entry of entries) {
+                const m = sectorRegex.exec(entry.trim());
+                if (!m) continue;
+                console.log(m[1],m[2],m[3],m[4]);
+                const sectorCount = parseInt(m[1], 10);
+                const sectorSize = parseInt(m[2], 10) * multipliers[m[3]];
+                const properties = m[4].charCodeAt(0) - 'a'.charCodeAt(0) + 1;
+                let segment = {
+                    start: startAddress,
+                    sectorSize: sectorSize,
+                    end: startAddress + sectorCount * sectorSize,
+                    readable: (properties & 0x1) != 0,
+                    erasable: (properties & 0x2) != 0,
+                    writable: (properties & 0x4) != 0
+                };
                 segments.push(segment);
-
-                startAddress += sectorSize * sectorCount;
+                startAddress += sectorCount * sectorSize;
             }
         }
 
@@ -184,6 +182,7 @@ var dfuse = {};
     dfuse.Device.prototype.erase = async function(startAddr, length) {
         console.log("ERASE______");
         let segment = this.getSegment(startAddr);
+        console.log(segment);
         let addr = this.getSectorStart(startAddr, segment);
         const endAddr = this.getSectorEnd(startAddr + length - 1);
         // this.logInfo(`STARTING ERASE: ${length} from ${startAddr.toString(16)} to ${endAddr.toString(16)}`)
@@ -201,6 +200,7 @@ var dfuse = {};
             }
             if (!segment.erasable) {
                 // Skip over the non-erasable section
+                console.log("SKIP")
                 bytesErased = Math.min(bytesErased + segment.end - addr, bytesToErase);
                 addr = segment.end;
                 // this.logProgress(bytesErased, bytesToErase);
@@ -295,15 +295,48 @@ var dfuse = {};
         return elements;
     }
 
-dfuse.Device.prototype.do_download = async function(xfer_size, data, manifestationTolerant) {
+dfuse.Device.prototype.do_download = async function(xfer_size, data, manifestationTolerant, modernBootloader) {
     if (!this.memoryInfo || !this.memoryInfo.segments) {
         throw "No memory map available";
     }
 
-    const elements = parseDfuFile(data);
+    var elements = parseDfuFile(data);
     if (!elements || elements.length === 0) {
         throw "No elements found in DFU file";
     }
+
+    // check if the provided firmware file matches the modernBootloader flag
+    // if 1: this is a modern atrium with on-board bootloader. in this case we *don't* update the bootloader
+    // else: update the full program space for M7 flash bank.
+    // this way, we can ship a single binary containing the bootloader, but ignore it if already onboard.
+
+    console.log(elements);
+    console.log(`analyzing file containing ${elements.length} elements.`);
+
+    // check for old-style firmware. disallow it if we're connected to the modernBootloader
+    const base_page = elements.filter((elem) => elem.addr === 0x08000000);
+    if(modernBootloader == true){
+        if(base_page.size > 0x20000){ // the base_page is larger than 1 flash page
+            // the firmware is built for *old* pre-bootloader atrium, but we're running from the new bootloader
+            console.log("attempting to upload an old-style firmware. please use a newer firmware v1.2.0+");
+            throw "Old firmware detected. Hold CLEAR on Atrium for 3seconds, then retry. Or use a newer firmware v1.2.0+!"
+        } else {
+            // small firmware at 0x08000000 so assume it is the bootloader
+            // first confirm that there is a dfu page at 0x08020000
+            const main_fw = elements.filter((elem) => elem.addr === 0x08020000);
+            if(main_fw.length === 1){ // firmware is present
+                // now drop the bootloader from the elements, and proceed
+                elements = elements.filter((elem) => elem.addr != 0x08000000);
+                console.log("dropping bootloader element as it is already present on device.");
+                // HAPPY PATH
+            } else {
+                console.log("no modern firmware detected in dfu file.")
+                throw "no modern firmware detected in dfu file."
+            }
+        }
+    }
+    console.log(`confirming file containing ${elements.length} elements.`);
+    console.log(elements);
 
     this.logInfo("Starting update -- do not disconnect Atrium or close this page.");
 
@@ -320,6 +353,7 @@ dfuse.Device.prototype.do_download = async function(xfer_size, data, manifestati
         progress += halfway/elements.length;
         this.logProgress(progress, progressBarMax);
         const segment = this.getSegment(elem.addr);
+        console.log(`erasing segment at ${segment}`)
         if (!segment) {
             console.error(`Element address 0x${elem.addr.toString(16)} outside of memory map bounds`); // should never happen!
             continue;
