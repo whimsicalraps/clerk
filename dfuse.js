@@ -338,7 +338,7 @@ dfuse.Device.prototype.do_download = async function(xfer_size, data, manifestati
     console.log(`confirming file containing ${elements.length} elements.`);
     console.log(elements);
 
-    this.logInfo("Starting update -- do not disconnect Atrium or close this page.");
+    this.logInfo("Updating... -- Do not disconnect Atrium! Stay on this tab!");
 
     const expected_size = elements.reduce((accumulator, element) => accumulator + element.size, 0);
     const progressBarMax = expected_size * 2;

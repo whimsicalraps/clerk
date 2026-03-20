@@ -21,7 +21,7 @@
 
         <div class="tab-content">
             <div class="tab-pane active splash" id="splash">
-                <span id="splash-text">please connect an Atrium!</span>
+                <span id="splash-text">Connect to Atrium in the top-left!</span>
                 <img class="splash-img" src="a.png"/>
             </div>
             <div class="tab-pane" id="settingsTab">
@@ -78,18 +78,18 @@
                         </div>
 
                         <div class="setting-info">
-                            Though we find Atrium's default lighting level to have a nice legible balance, playing in either exceedingly dark environments or <i>outside in the daylight under a tree</i> can demand different baselines. Depending on your physical setting, we encourage switching between <code>normal</code>, <code>dim</code>, and <code>bright</code>.
+                            Though we find Atrium's default lighting level to have a nice legible balance, playing in dark environments or <i>outside in the daylight under a tree</i> can demand different baselines. Switch between <code>normal</code>, <code>dim</code>, and <code>bright</code>, depending on your physical setting.
                         </div>    
                     </div>
                 </div>
 
                 <div class="settings-footer" data-version="1.1.0">
-                    <button id="saveSettingsBtn" class="toolbar-btn">save to Atrium</button>
+                    <button id="saveSettingsBtn" class="toolbar-btn">Save to Atrium</button>
                 </div>
             </div>
 
             <div class="tab-pane" id="presetsTab">
-                <p>To save a patch from Atrium to your computer, use the <code>download</code> buttons for each patch slot. The file's name will auto-populate as <code>preset_X.lua</code>; feel free to rename it, just be sure to keep the <code>.lua</code> extension!</p><br/>
+                <p>To save a patch from Atrium to your computer, use the <code>download</code> buttons for each patch slot. The file's name will auto-populate as <code>preset_X.lua</code>; rename it to something memorable! Just be sure to keep the <code>.lua</code> extension.</p><br/>
 
                 <p>To load a patch onto Atrium from your computer, use the <code>upload</code> buttons for each patch slot and select the Lua file you wish to upload. Loading into a slot overwrites its existing patch, so <code>download</code> before you <code>upload</code>.</p><br/>
                 <div class="presets-list" data-version="1.1.0">
@@ -138,19 +138,18 @@
                 <br/><hr/>
                 <br/>
                 <div class="update-preamble">
-                    <p>To ensure things go smoothly, please read these notes before you embark on your first firmware update:</p><br/>
-                    <p>The update process will place your Atrium into 'bootloader mode', or <i>Device Firmware Update</i> (DFU) mode, which will make it unresponsive until it reboots. <b>Once the update begins, do not unplug Atrium until you are told its safe to do so.</b></p>
+                    <p>The update process will place your Atrium into 'bootloader mode' which will make it unresponsive until it reboots. <b>Once the update begins, do not unplug Atrium until you are told its safe to do so.</b></p>
                     <ul>
-                        <li>To update Atrium to the most recent stable release, click <code>Update to latest</code>. </li>
-                        <li>To load a firmware that isn't the most recent stable release, click <code>Update from file</code> and choose the <code>.dfu</code> file you want to load via the dialog box that pops up. Click the second <code>Update</code> button.</li>
+                        <li>To update to the most recent stable release, click <code>Update to Latest</code>. </li>
+                        <li>To load a different firmware, click <code>Update from File</code> and choose your <code>.dfu</code> file in the dialog box. Then click the <code>Update</code> button.</li>
                     </ul>
                     <br/>
-                    <p>Because of browser security protocols, you now will be prompted to connect to the DFU'd Atrium, which will appear as <code>DFU in FS Mode</code>. If you do not wish to proceed, click 'Cancel' and disconnect your Atrium – cycle its power to return to its standard operation.<br/><br/>
-                    Once you connect to the DFU'd Atrium, you must proceed with the rest of the firmware flashing process. Stay on this tab as the process completes, wait for confirmation that the firmware has flashed, and <b>only disconnect when the Clerk tells you it's now safe to</b>.</p><br/>
+                    <p>You will be prompted to connect to the Atrium bootloader, which will appear as <code>DFU in FS Mode</code>. If you don't want to update, click 'Cancel', then unplug and replug the power cable to return to standard operation.<br/><br/>
+                    Once connected, the update starts immediately. <b>Do not disconnect Atrium while the update proceeds</b>. Stay on this tab as the update runs, wait for confirmation that the firmware has flashed, and <b>only disconnect when Clerk tells you "Update complete!"</b>.<br/><br/>Atrium will restart automatically once the update is complete.</p><br/>
                 </div>
                 <div class="firmware-panel">
-                    <button class="update-btn" id="updateToLatestBtn">Update to latest</button>
-                    <button class="update-btn" id="updateFromFileBtn">Update from file</button>
+                    <button class="update-btn" id="updateToLatestBtn">Update to Latest</button>
+                    <button class="update-btn" id="updateFromFileBtn">Update from File</button>
                     <p>
                     </p>
                       <form id="configForm">

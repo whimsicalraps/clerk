@@ -473,8 +473,8 @@ var device = null;
                     () => {
                         window.removeEventListener('beforeunload', beforeUnloadHandler);
                         resetState();
-                        logInfo("Done! Atrium is updated.");
-                        logInfo("Please reconnect.");
+                        logInfo("Update complete!");
+                        logInfo("You can safely unplug Atrium, or reconnect to Clerk above.");
                         setLogContext(null);
                         botanist.atrium.updating = false;
                         botanist._updateConnectionUI();
