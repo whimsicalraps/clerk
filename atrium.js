@@ -335,10 +335,9 @@ class AtriumManagerApp {
             this.atrium.writeLine("gget()");
         }
         const divs = document.querySelectorAll("div[data-version]");
+        console.log(divs);
         divs.forEach(div => {
           const divVersion = div.getAttribute("data-version");
-
-
           if (this.isVersionGreater(divVersion, this.atrium.version)) {
             this.disableDivContent(div);
           } else {
@@ -348,6 +347,22 @@ class AtriumManagerApp {
         if (this.atrium.isConnected && this.atrium.version != "0.0.0") {
             this.connectedVersion.textContent = `current version: ${this.atrium.version}`;
         }
+        // modify DFU preamble text
+        const dfu_divs = document.querySelectorAll('div[data-preamble-version]');
+        dfu_divs.forEach(div => {
+            console.log(div);
+            console.log(this.atrium.version);
+            const version = div.getAttribute('data-preamble-version');
+            console.log(version);
+            if (!this.isVersionGreater("1.2.0", this.atrium.version)) {
+                if (version == "default") {
+                    div.style.display = 'none';
+                } else {
+                    div.style.display = '';
+                }
+            }
+        });
+        
     }
 
     _bindSettingsEvents() {
