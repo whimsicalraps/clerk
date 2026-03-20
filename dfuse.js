@@ -325,7 +325,7 @@ dfuse.Device.prototype.do_download = async function(xfer_size, data, manifestati
             // first confirm that there is a dfu page at 0x08020000
             const main_fw = elements.filter((elem) => elem.addr === 0x08020000);
             if(main_fw.length === 1){ // firmware is present
-                // now drop the bootloader from the elements, and proceed
+                // drop the bootloader from the elements, and proceed with the rest
                 elements = elements.filter((elem) => elem.addr != 0x08000000);
                 console.log("dropping bootloader element as it is already present on device.");
                 // HAPPY PATH
