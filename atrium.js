@@ -358,7 +358,15 @@ class AtriumManagerApp {
                 }
             }
         });
-        
+        this.initRelease();
+
+        if (this.release != null && this.atrium.isConnected && 
+            this.isVersionGreater((this.release.tag_name || "").replace(/^v/, ""),
+                this.atrium.version)) {
+            document.getElementById("updateToLatestBtn").classList.add('pulsing');
+        } else {
+            document.getElementById("updateToLatestBtn").classList.remove('pulsing');
+        }
     }
 
     _bindSettingsEvents() {
@@ -594,11 +602,15 @@ class AtriumManagerApp {
 
     renderRelease() {
         const releaseNotesElement = document.getElementById("release-notes");
+        // var isLatest = this.atrium.version >= (this.release.tag_name || "").replace(/^v/, "");
+        var isLatest = this.isVersionGreater(this.atrium.version, (this.release.tag_name || "").replace(/^v/, ""));
+        const title = `${this.release.name || this.release.tag_name}${isLatest ? " <span class='up-to-date'>[up to date!]</span>" : ""}`;
 
         if (releaseNotesElement) {
             releaseNotesElement.innerHTML = `
-                <h2>${this.release.name || this.release.tag_name}</h2>
+                <h2>${title}</h2>
                 <pre style="white-space: pre-wrap;">${this.release.body.split('\r')[0]}</pre>
+                <br/><a href="${this.release.html_url}">view full release notes</a>
             `;
         }
     }

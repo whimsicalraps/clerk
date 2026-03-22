@@ -28,6 +28,10 @@ hr {
     border: 1px dotted var(--phosphor);
 }
 
+a {
+    color: var(--phosphor-bright);
+}
+
 progress {
   -webkit-appearance: none;
   appearance: none; 
@@ -66,10 +70,11 @@ progress {
     font-family: monospace;
 }
 
-.connection-btn.pulsing {
+.pulsing {
     border: 2px dotted var(--phosphor);
     animation: pulse 3s infinite ease-in-out;
 }
+
 
 @keyframes pulse {
     0%, 100% {
@@ -283,4 +288,8 @@ select:disabled {
 }
 code {
     background-color: grey;
+}
+
+.up-to-date {
+    color: var(--phosphor-dim);
 }
