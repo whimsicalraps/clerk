@@ -315,11 +315,13 @@ class AtriumManagerApp {
             this._checkVersioning();
         } else {
             this.connectBtn.classList.add('pulsing');
+            this.atrium.version = "0.0.0";
+            this._checkVersioning();
+
             if (this.atrium.updating) {
                 this.connectBtn.textContent = 'atrium in update mode...';
             } else {
                 this.connectBtn.textContent = 'connect';
-                this._checkVersioning();
             }
             this.connectBtn.classList.remove('connected');
             if (error) {
@@ -676,6 +678,12 @@ class AtriumManagerApp {
         divs.forEach(div => {
             this.enableDivContent(div);
         })
+    }
+
+    _scrollToBottomOfDiv() {
+      var objDiv = document.getElementById("firmwareTab");
+      console.log("scrolling...");
+      objDiv.scrollTop = objDiv.scrollHeight;
     }
 }
 

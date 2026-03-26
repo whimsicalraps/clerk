@@ -302,6 +302,9 @@ var device = null;
 
             downloadButton.disabled = false;
             firmwareFileField.disabled = false;
+
+            var objDiv = document.getElementById("firmwareTab");
+            objDiv.scrollIntoView(false);
         });
 
         let configForm = document.querySelector("#configForm");

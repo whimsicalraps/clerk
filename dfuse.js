@@ -339,6 +339,8 @@ dfuse.Device.prototype.do_download = async function(xfer_size, data, manifestati
     console.log(elements);
 
     this.logInfo("Updating... -- Do not disconnect Atrium! Stay on this tab!");
+    var objDiv = document.getElementById("firmwareTab");
+    objDiv.scrollIntoView(false);
 
     const expected_size = elements.reduce((accumulator, element) => accumulator + element.size, 0);
     const progressBarMax = expected_size * 2;
@@ -349,6 +351,8 @@ dfuse.Device.prototype.do_download = async function(xfer_size, data, manifestati
     var elementIdx = 0;
     var halfway = progressBarMax/2;
     this.logProgress(0, progressBarMax);
+
+    objDiv.scrollIntoView(false);
     for (const elem of elements) {
         progress += halfway/elements.length;
         this.logProgress(progress, progressBarMax);
