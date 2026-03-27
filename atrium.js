@@ -365,9 +365,9 @@ class AtriumManagerApp {
         if (this.release != null && this.atrium.isConnected && 
             this.isVersionGreater((this.release.tag_name || "").replace(/^v/, ""),
                 this.atrium.version)) {
-            document.getElementById("updateToLatestBtn").classList.add('pulsing');
+            document.querySelector('[data-tab="firmwareTab"]').classList.add('pulsing');
         } else {
-            document.getElementById("updateToLatestBtn").classList.remove('pulsing');
+            document.querySelector('[data-tab="firmwareTab"]').classList.remove('pulsing');
         }
     }
 
@@ -605,7 +605,7 @@ class AtriumManagerApp {
     renderRelease() {
         const releaseNotesElement = document.getElementById("release-notes");
         // var isLatest = this.atrium.version >= (this.release.tag_name || "").replace(/^v/, "");
-        var isLatest = this.isVersionGreater(this.atrium.version, (this.release.tag_name || "").replace(/^v/, ""));
+        var isLatest = this.isVersionEqual(this.atrium.version, (this.release.tag_name || "").replace(/^v/, ""));
         const title = `${this.release.name || this.release.tag_name}${isLatest ? " <span class='up-to-date'>[up to date!]</span>" : ""}`;
 
         if (releaseNotesElement) {
@@ -645,6 +645,10 @@ class AtriumManagerApp {
     // if TRUE, then do not show the element. if FALSE, atrium version is greater or equal to the element version, so show it.
     isVersionGreater = (a, b) => {
       return a.localeCompare(b, undefined, { numeric: true }) === 1;
+    };
+
+    isVersionEqual = (a, b) => {
+      return a.localeCompare(b, undefined, { numeric: true }) === 0;
     };
 
     disableDivContent(div) {
