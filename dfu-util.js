@@ -203,21 +203,31 @@ var device = null;
     }
 
     function logProgress(done, total) {
-        if (logContext) {
-            let progressBar;
-            if (logContext.lastChild.tagName.toLowerCase() == "progress") {
-                progressBar = logContext.lastChild;
-            }
-            if (!progressBar) {
-                progressBar = document.createElement("progress");
-                logContext.appendChild(progressBar);
-            }
-            progressBar.value = done;
-            if (typeof total !== 'undefined') {
-                progressBar.max = total;
-            }
+    if (logContext) {
+        let progressBar;
+        let percentageText;
+
+        progressBar = logContext.querySelector("progress");
+        if (!progressBar) {
+            progressBar = document.createElement("progress");
+            logContext.appendChild(progressBar);
         }
+
+        percentageText = logContext.querySelector("span");
+        if (!percentageText) {
+            percentageText = document.createElement("span");
+            logContext.appendChild(percentageText);
+        }
+
+        progressBar.value = done;
+        if (typeof total !== 'undefined') {
+            progressBar.max = total;
+        }
+
+        let percentage = total > 0 ? Math.round((done / total) * 100) : 0;
+        percentageText.textContent = `${percentage}%`;
     }
+}
 
     function resetState() {
         let connectButton = document.querySelector("#connect");
