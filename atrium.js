@@ -331,6 +331,11 @@ class AtriumManagerApp {
         }
     }
 
+    _stringToVersion(str) {
+        const [, major, minor, patch, suffix] = str.match(/\D*(\d+)\.(\d+)\.(\d+)(.*)/);
+        return `${major}.${minor}.${patch}${suffix}`;
+    }
+
     _checkVersioning() {
         // preset checking...
         if (!this.isVersionGreater("1.1.0", this.atrium.version)) {
@@ -363,8 +368,7 @@ class AtriumManagerApp {
         this.initRelease();
 
         if (this.release != null && this.atrium.isConnected && 
-            this.isVersionGreater((this.release.tag_name || "").replace(/^v/, ""),
-                this.atrium.version)) {
+            this.isVersionGreater(this.release.tag_version, this.atrium.version)) {
             document.querySelector('[data-tab="firmwareTab"]').classList.add('pulsing');
         } else {
             document.querySelector('[data-tab="firmwareTab"]').classList.remove('pulsing');
@@ -499,8 +503,8 @@ class AtriumManagerApp {
                     );
                     this._setSettingsOnConnect(settings);
                 } else if (line.includes("version")) {
-                    var match = line.match(/\^\^version\('(?<version>v\.?\d+\.\d+\.\d+(?:[a-zA-Z0-9]+)?(?:-\d+-g[0-9a-fA-F]+)?)'\)/)[1];
-                    this.atrium.version = match.slice(1);
+                    const str = line.match(/'([^']*)'/)[1]; // extract the version string (unquoted)
+                    this.atrium.version = this._stringToVersion(str)
                     this._checkVersioning();
                 } else if (line.includes("wp")) {
                     const writtenPreset = line.match(/\d+/)[0];
@@ -604,8 +608,7 @@ class AtriumManagerApp {
 
     renderRelease() {
         const releaseNotesElement = document.getElementById("release-notes");
-        // var isLatest = this.atrium.version >= (this.release.tag_name || "").replace(/^v/, "");
-        var isLatest = this.isVersionEqual(this.atrium.version, (this.release.tag_name || "").replace(/^v/, ""));
+        var isLatest = this.isVersionEqual(this.atrium.version, this.release.tag_version);
         const title = `${this.release.name || this.release.tag_name}${isLatest ? " <span class='up-to-date'>[up to date!]</span>" : ""}`;
 
         if (releaseNotesElement) {
@@ -621,6 +624,7 @@ class AtriumManagerApp {
     // todo: error check
     async initRelease() {
         this.release = await this.fetchLatestRelease();
+        this.release.tag_version = this._stringToVersion(this.release.tag_name);
         this.firmwareFilename = this.release.assets.find(asset =>
             asset.name.toLowerCase().endsWith(".dfu")
         ).name;
