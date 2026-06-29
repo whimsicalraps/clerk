@@ -559,7 +559,7 @@ var dfu = {};
         let device = this;
         function async_sleep(duration_ms) {
             return new Promise(function(resolve, reject) {
-                device.logDebug("Sleeping for " + duration_ms + "ms");
+                // device.logDebug("Sleeping for " + duration_ms + "ms");
                 setTimeout(resolve, duration_ms);
             });
         }

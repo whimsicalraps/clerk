@@ -351,7 +351,11 @@ var device = null;
 
         function onDisconnect(reason) {
             if (reason) {
-                statusDisplay.textContent = reason;
+                if(statusDisplay){
+                    statusDisplay.textContent = reason;
+                } else {
+                    console.log(reason);
+                }
             }
 
             downloadButton.disabled = true;
@@ -534,7 +538,11 @@ var device = null;
         if (typeof navigator.usb !== 'undefined') {
             navigator.usb.addEventListener("disconnect", onUnexpectedDisconnect);
         } else {
-            statusDisplay.textContent = 'WebUSB not available.'
+            if(statusDisplay){
+                statusDisplay.textContent = 'WebUSB not available.'
+            } else {
+                console.log('WebUSB not available');
+            }
             connectButton.disabled = true;
         }
     
