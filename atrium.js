@@ -1,10 +1,16 @@
 // ripped from web-druid crow connection
 class atriumConnection {
+    static FILTERS = [
+        { usbVendorId: 0xCAFE, usbProductId: 0x52A4 },
+        // { usbVendorId: 0xCAFE, usbProductId: 0x52A4 }, // crow etc.
+    ];
+
     constructor() {
         this.port = null;
         this.reader = null;
         this.writer = null;
         this.isConnected = false;
+        this.connecting = false; // manage auto-connection
         this.readableStreamClosed = null;
         this.writableStreamClosed = null;
         this.onDataReceived = null;
@@ -17,52 +23,101 @@ class atriumConnection {
 
         this.version = "0.0.0";
         this.updating = false;
+
+        navigator.serial.addEventListener("connect", () => {
+            console.log("Serial device connected.");
+            this.autoConnect();
+        });
+
+        navigator.serial.addEventListener("disconnect", (event) => {
+            console.log("Serial device disconnected.");
+            if (event.target === this.port) {
+                this.disconnect();
+            }
+        });
+
+        // Try to reconnect immediately if we already have permission.
+        this.autoConnect();
+    }
+
+    async autoConnect() {
+        // Don't interfere with an existing connection or DFU.
+        if (this.isConnected || this.connecting || this.updating)
+            return;
+
+        this.connecting = true;
+        try {
+            await this.connectKnownDevice();
+        }
+        catch (err) {
+            console.log(err);
+        }
+        finally {
+            this.connecting = false;
+        }
+    }
+
+    async connectKnownDevice() {
+        const ports = await navigator.serial.getPorts();
+        const port = ports.find(port => {
+            const info = port.getInfo();
+            return atriumConnection.FILTERS.some(filter =>
+                info.usbVendorId === filter.usbVendorId &&
+                info.usbProductId === filter.usbProductId
+            );
+        });
+
+        if (!port) // failed to connect to a known device
+            return false;
+
+        // found! now connect to it
+        this.port = port;
+        await this.openPort();
+        return true;
     }
 
     async connect() {
-        try {
-            this.port = await navigator.serial.requestPort({
-                filters: [{ usbVendorId: 0xCAFE, usbProductId: 0x52A4 }]
-            });
+        // manually check if we already have permission for a connected device
+        if (await this.connectKnownDevice())
+            return;
 
-            await this.port.open({ 
-                baudRate: 115200,
-                dataBits: 8,
-                stopBits: 1,
-                parity: 'none',
-                flowControl: 'none'
-            });
+        // else request access to a new port
+        this.port = await navigator.serial.requestPort({
+            filters: atriumConnection.FILTERS
+        });
+        await this.openPort();
+    }
 
+    async openPort() {
+        // Open the connection.
+        await this.port.open({
+            baudRate: 115200,
+            dataBits: 8,
+            stopBits: 1,
+            parity: "none",
+            flowControl: "none"
+        });
+        this.isConnected = true;
 
-            this.isConnected = true;
+        // setup reader/writer
+        const textDecoder = new TextDecoderStream();
+        this.readableStreamClosed = this.port.readable.pipeTo(textDecoder.writable);
+        this.reader = textDecoder.readable.getReader();
 
-            const textDecoder = new TextDecoderStream();
-            this.readableStreamClosed = this.port.readable.pipeTo(textDecoder.writable);
-            this.reader = textDecoder.readable.getReader();
+        const textEncoder = new TextEncoderStream();
+        this.writableStreamClosed = textEncoder.readable.pipeTo(this.port.writable);
+        this.writer = textEncoder.writable.getWriter();
 
-            const textEncoder = new TextEncoderStream();
-            this.writableStreamClosed = textEncoder.readable.pipeTo(this.port.writable);
-            this.writer = textEncoder.writable.getWriter();
+        // todo: break into a separate function, where we flush the entire atrium output stream until we get ^^v...
+        // shim: grab the version number before anything else.
+        this.write("^^v");
+        // let { value, done } = await this.reader.read();
+        // this.write("^^v");
 
-            // todo: break into a separate function, where we flush the entire atrium output stream until we get ^^v...
-            // shim: grab the version number before anything else.
-            this.write("^^v");
-            // let { value, done } = await this.reader.read();
-            // this.write("^^v");
+        this.startReading();
 
-            this.startReading();
-
-            if (this.onConnectionChange) {
-                this.onConnectionChange(true);
-            }
-
-            return true;
-        } catch (error) {
-            console.error('Connection error:', error);
-            if (this.onConnectionChange) {
-                this.onConnectionChange(false, error.message);
-            }
-            return false;
+        if (this.onConnectionChange) {
+            this.onConnectionChange(true);
         }
     }
 

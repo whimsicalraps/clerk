@@ -278,23 +278,41 @@ var device = null;
         let updatingFromFile = false;
         updatePane.style.display = 'none';
 
-        function updateFlow() {
-            let filters = [ {vendorId: 0xcafe, productId: 0xdf11}, // atrium bootloader [write fw only]
-                            {vendorId: 0x0483, productId: 0xdf11} ]; // ST bootloader [also write bootloader]
+        async function updateFlow() {
+            let filters = [ {vendorId: 0xCAFE, productId: 0xDF11}, // atrium bootloader [write fw only]
+                            {vendorId: 0x0483, productId: 0xDF11} ]; // ST bootloader [also write bootloader]
             if (botanist.atrium.isConnected) {
                 botanist.atrium.writeLine("^^b");
                 botanist.atrium.updating = true;
             }
-            navigator.usb.requestDevice({ 'filters': filters }).then(
-                async selectedDevice => {
-                    let interfaces = dfu.findDeviceDfuInterfaces(selectedDevice);
-                        await fixInterfaceNames(selectedDevice, interfaces);
-                        device = await connect(new dfu.Device(selectedDevice, interfaces[0])); // forwards to DfuSE!
-                        beginDFU(device.device_.vendorId == 0xcafe); // true if we have modern bootloader
+            try {
+                let selectedDevice;
+                // first look for previously authorized devices
+                for(let i=0; i<20; i++){ // try every 100ms, 20times (total 2 seconds)
+                    const devices = await navigator.usb.getDevices();
+                    selectedDevice = devices.find(device =>
+                        filters.some(filter =>
+                            device.vendorId === filter.vendorId &&
+                            device.productId === filter.productId
+                        )
+                    );
+                    if(selectedDevice){
+                        break; // found a device in the cached list
+                    }
+                    await new Promise(resolve => setTimeout(resolve, 100)); // wait 100ms
                 }
-            ).catch(error => {
+                // fallback to the selection dialog (first-time connection)
+                if(!selectedDevice){
+                    selectedDevice = await navigator.usb.requestDevice({filters});
+                }
+                // now initialize the device & start DFU process
+                const interfaces = dfu.findDeviceDfuInterfaces(selectedDevice);
+                await fixInterfaceNames(selectedDevice, interfaces);
+                device = await connect(new dfu.Device(selectedDevice, interfaces[0]));
+                beginDFU(selectedDevice.vendorId === 0xCAFE);
+            } catch(error){
                 console.log(error);
-            });
+            };
         }
 
         updateToLatestButton.addEventListener("click", updateFlow);
