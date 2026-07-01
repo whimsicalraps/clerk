@@ -278,7 +278,16 @@ var device = null;
         let updatingFromFile = false;
         updatePane.style.display = 'none';
 
+        const audio = document.getElementById("keepAliveAudio");
+
         async function updateFlow() {
+            // start keepalive audio to continue updating when changing page
+            try {
+                await audio.play();
+            } catch (err) {
+                console.error("Couldn't start keepalive audio", err);
+            }
+            // do the update
             let filters = [ {vendorId: 0xCAFE, productId: 0xDF11}, // atrium bootloader [write fw only]
                             {vendorId: 0x0483, productId: 0xDF11} ]; // ST bootloader [also write bootloader]
             if (botanist.atrium.isConnected) {
@@ -312,6 +321,9 @@ var device = null;
                 beginDFU(selectedDevice.vendorId === 0xCAFE);
             } catch(error){
                 console.log(error);
+            } finally {
+                audio.pause();
+                audio.currentTime = 0;
             };
         }
 
