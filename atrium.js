@@ -756,7 +756,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if ('serial' in navigator) {
         window.app = botanist;
     } else {
-        document.getElementById('splash-text').textContent = "please use a browser which supports serial and webusb!";
+        document.getElementById('splash-text').textContent = "Please use a browser which supports WebSerial and WebUSB!";
         document.getElementById('atriumConnectionBtn').disabled = true;
     }
 });
