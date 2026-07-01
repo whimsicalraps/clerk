@@ -412,10 +412,11 @@ class AtriumManagerApp {
         const dfu_divs = document.querySelectorAll('div[data-preamble-version]');
         dfu_divs.forEach(div => {
             const version = div.getAttribute('data-preamble-version');
-            if (!this.isVersionGreater("1.2.0", this.atrium.version)) {
-                if (version == "default") {
+            if (!this.isVersionGreater("1.2.0", this.atrium.version)
+                || this.isVersionEqual("0.0.0", this.atrium.version)) {
+                if (version == "default") { // no device uses 'new' version
                     div.style.display = 'none';
-                } else {
+                } else { // 1.0.0 <= version < 1.2.0
                     div.style.display = '';
                 }
             }
