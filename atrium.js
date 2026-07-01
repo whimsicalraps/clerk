@@ -362,7 +362,7 @@ class AtriumManagerApp {
 
         if (connected) {
             this.connectBtn.classList.remove('pulsing');
-            this.connectBtn.textContent = 'connected';
+            this.connectBtn.textContent = 'Connected';
             this.connectBtn.classList.add('connected');
             if (document.getElementById('splash').classList.contains('active')) {
                 this.switchTab('settingsTab');
@@ -374,9 +374,9 @@ class AtriumManagerApp {
             this._checkVersioning();
 
             if (this.atrium.updating) {
-                this.connectBtn.textContent = 'atrium in update mode...';
+                this.connectBtn.textContent = 'Updating...';
             } else {
-                this.connectBtn.textContent = 'connect';
+                this.connectBtn.textContent = 'Connect';
             }
             this.connectBtn.classList.remove('connected');
             if (error) {
