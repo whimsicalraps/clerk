@@ -152,14 +152,14 @@
                 </div>
                 <!-- post 1.2.0 preamble -->
                 <div class="update-preamble" data-preamble-version="1.1.0" style="display: none">
-                    <p>The update process will place your Atrium into 'bootloader mode' which will make it unresponsive until it reboots. <b>Once the update begins, do not unplug Atrium until you are told its safe to do so.</b></p>
+                    <p>The update process will place your Atrium into 'bootloader mode'. <b>Once the update begins, do not unplug Atrium until the update is complete.</b></p>
                     <ul>
                         <li>To update to the most recent stable release, click <code>Update to Latest</code>. </li>
                         <li>To load a different firmware, click <code>Update from File</code> and choose your <code>.dfu</code> file in the dialog box. Then click the <code>Update</code> button.</li>
                     </ul>
                     <br/>
-                    <p>You will be prompted to connect to the <code>Atrium Bootloader</code>. If you don't want to update, click 'Cancel', then on Atrium, press <code>load + clear</code> to return to normal operation.<br/><br/>
-                    Once connected, the update starts immediately. <b>Do not disconnect Atrium while the update proceeds</b>. Stay on this tab as the update runs, wait for confirmation that the firmware has flashed, and <b>only disconnect when Clerk tells you "Update complete!"</b>.<br/><br/>Atrium will restart automatically once the update is complete.</p><br/>
+                    <p>You will be prompted to connect to the <code>Atrium Bootloader</code>. You can cancel the update by pressing <code>load + clear</code> on Atrium.<br/><br/>
+                    Once connected, the update starts immediately. <b>Stay on this tab as the update runs</b>, and wait for confirmation that the firmware has flashed (around 1 minute).<br/><br/>Once complete, Atrium will restart automatically, and Clerk will reconnect.</p><br/>
                 </div>
                 <div class="firmware-panel">
                     <button class="update-btn" id="updateToLatestBtn">Update to Latest</button>
