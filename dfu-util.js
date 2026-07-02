@@ -554,8 +554,21 @@ var device = null;
                 statusDisplay.textContent = 'WebUSB not available.'
             } else {
                 console.log('WebUSB not available');
+                const ua = navigator.userAgent;
+                console.log(ua);
+
+                var browser = "this browser"
+                if (ua.includes("Edg/")) browser = "Microsoft Edge";
+                if (ua.includes("Chrome/")) browser = "Google Chrome";
+                if (ua.includes("Firefox/")) browser = "Firefox";
+                if (ua.includes("Duck/")) browser = "DuckDuckGo";
+                if (ua.includes("Safari/") && !ua.includes("Chrome/")) browser = "Safari";
+
+                // document.getElementById('splash-text').textContent = "Clerk requires a browser that supports WebSerial and WebUSB ({browser} does not. Chromium based browsers are a good bet (eg: Brave, Chrome, Edge)";
+                document.getElementById('splash-text').textContent = `Clerk requires a browser that supports WebSerial and WebUSB (${browser} does not). Chromium based browsers are a good bet (eg: Brave, Chrome, Edge)`;
             }
-            connectButton.disabled = true;
+            document.getElementById('atriumConnectionBtn').disabled = true;
+            // connectButton.disabled = true;
         }
     
     }
