@@ -525,6 +525,7 @@ var device = null;
                         setLogContext(null);
                         botanist.atrium.updating = false;
                         botanist._updateConnectionUI();
+                        botanist._updateCompleteUI(); // call *after* connection to ensure latch
                         if (!manifestationTolerant) {
                             device.waitDisconnected(5000).then(
                                 dev => {

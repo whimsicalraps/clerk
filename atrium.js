@@ -386,6 +386,18 @@ class AtriumManagerApp {
         }
     }
 
+    _updateCompleteUI(){
+        const dfu_divs = document.querySelectorAll('div[data-preamble-version]');
+        dfu_divs.forEach(div => {
+            const version = div.getAttribute('data-preamble-version');
+            if (version == "updated") { // show the completed text
+                div.style.display = '';
+            } else { // disable other displays
+                div.style.display = 'none';
+            }
+        });
+    }
+
     _stringToVersion(str) {
         const [, major, minor, patch, suffix] = str.match(/\D*(\d+)\.(\d+)\.(\d+)(.*)/);
         return `${major}.${minor}.${patch}${suffix}`;
@@ -414,7 +426,7 @@ class AtriumManagerApp {
             const version = div.getAttribute('data-preamble-version');
             if (!this.isVersionGreater("1.2.0", this.atrium.version)
                 || this.isVersionEqual("0.0.0", this.atrium.version)) {
-                if (version == "default") { // no device uses 'new' version
+                if (version == "default" || version == "updated") { // no device uses 'new' version
                     div.style.display = 'none';
                 } else { // 1.0.0 <= version < 1.2.0
                     div.style.display = '';
