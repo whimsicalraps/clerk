@@ -1,4 +1,3 @@
-// ripped from web-druid crow connection
 class atriumConnection {
     static FILTERS = [
         { usbVendorId: 0xCAFE, usbProductId: 0x52A4 },
@@ -17,13 +16,23 @@ class atriumConnection {
         this.onConnectionChange = null;
         this.lineBuffer = ''; // Buffer for incomplete lines
 
-        // Mirrors monome/druid's serial quirk workaround: when a write lands
+        // Mirrors druid's serial quirk workaround: when a write lands
         // exactly on a 64-byte boundary, append an extra newline.
         this._textEncoder = new TextEncoder();
 
         this.version = "0.0.0";
         this.updating = false;
 
+        // check if we have webserial access:
+        if ('serial' in navigator) {
+            window.app = botanist;
+        } else {
+            document.getElementById('splash-text').textContent = "Please use a browser which supports WebSerial and WebUSB!\nChromium based browsers are a good bet (Brave, Firefox, Chrome, Edge)";
+            document.getElementById('atriumConnectionBtn').disabled = true;
+            return;
+        }
+
+        // setup listeners for serial connection events
         navigator.serial.addEventListener("connect", () => {
             console.log("Serial device connected.");
             this.autoConnect();
@@ -768,7 +777,18 @@ window.addEventListener('DOMContentLoaded', () => {
     if ('serial' in navigator) {
         window.app = botanist;
     } else {
-        document.getElementById('splash-text').textContent = "Please use a browser which supports WebSerial and WebUSB!";
+        const ua = navigator.userAgent;
+        console.log(ua);
+
+        var browser = "this browser"
+        if (ua.includes("Edg/")) browser = "Microsoft Edge";
+        if (ua.includes("Chrome/")) browser = "Google Chrome";
+        if (ua.includes("Firefox/")) browser = "Firefox";
+        if (ua.includes("Duck/")) browser = "DuckDuckGo";
+        if (ua.includes("Safari/") && !ua.includes("Chrome/")) browser = "Safari";
+
+        // document.getElementById('splash-text').textContent = "Clerk requires a browser that supports WebSerial and WebUSB ({browser} does not. Chromium based browsers are a good bet (eg: Brave, Chrome, Edge)";
+        document.getElementById('splash-text').textContent = `Clerk requires a browser that supports WebSerial and WebUSB (${browser} does not). Chromium based browsers are a good bet (eg: Brave, Chrome, Edge)`;
         document.getElementById('atriumConnectionBtn').disabled = true;
     }
 });
