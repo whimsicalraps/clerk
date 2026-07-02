@@ -24,6 +24,16 @@ class atriumConnection {
         this.version = "0.0.0";
         this.updating = false;
 
+        // check if we have webserial access:
+        if ('serial' in navigator) {
+            window.app = botanist;
+        } else {
+            document.getElementById('splash-text').textContent = "Please use a browser which supports WebSerial and WebUSB!";
+            document.getElementById('atriumConnectionBtn').disabled = true;
+            return;
+        }
+
+        // setup listeners for serial connection events
         navigator.serial.addEventListener("connect", () => {
             console.log("Serial device connected.");
             this.autoConnect();
