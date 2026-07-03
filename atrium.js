@@ -407,7 +407,8 @@ class AtriumManagerApp {
             console.log(`tabtext -> default`);
             preamble = "default";
         } else {
-            const gt = this.isVersionGreater("1.2.0", preamble);
+            const compare = "1.2.0"
+            const gt = compare.localeCompare(preamble, undefined, { numeric: true });
             console.log(`tabtext>: ${gt}`);
             console.log(`tabtext -> unchanged`);
         }
@@ -726,7 +727,6 @@ class AtriumManagerApp {
     }
 
     // helper for versioning, returns true if element version > atrium version.
-    // if TRUE, then do not show the element. if FALSE, atrium version is greater or equal to the element version, so show it.
     isVersionGreater = (a, b) => {
       return a.localeCompare(b, undefined, { numeric: true }) === 1;
     };
