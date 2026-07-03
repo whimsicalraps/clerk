@@ -183,6 +183,7 @@ class atriumConnection {
                 }
                 
                 if (this.onConnectionChange) {
+                    console.log("onConnectionChange");
                     this.onConnectionChange(false, 'device disconnected. please reconnect > ' );
                 }
             }

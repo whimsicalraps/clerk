@@ -316,6 +316,7 @@ var device = null;
                 botanist.atrium.writeLine("^^b");
                 botanist.atrium.updating = true;
             }
+            console.log("breakpoint");
             try {
                 let selectedDevice;
                 // first look for previously authorized devices
@@ -332,6 +333,7 @@ var device = null;
                     }
                     await new Promise(resolve => setTimeout(resolve, 100)); // wait 100ms
                 }
+                console.log("breakpoint2");
                 // fallback to the selection dialog (first-time connection)
                 if(!selectedDevice){
                     selectedDevice = await navigator.usb.requestDevice({filters});
