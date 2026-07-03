@@ -380,12 +380,12 @@ class AtriumManagerApp {
             this._checkVersioning();
         } else {
             this.connectBtn.classList.add('pulsing');
-            this.atrium.version = "0.0.0";
-            this._checkVersioning();
 
             if (this.atrium.updating) {
                 this.connectBtn.textContent = 'Updating...';
-            } else {
+            } else { // only update version string if we disconnected (not during update)
+                this.atrium.version = "0.0.0";
+                this._checkVersioning();
                 this.connectBtn.textContent = 'Connect';
             }
             this.connectBtn.classList.remove('connected');
