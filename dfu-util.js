@@ -545,8 +545,6 @@ var device = null;
                     () => {
                         window.removeEventListener('beforeunload', beforeUnloadHandler);
                         resetState();
-                        logInfo("Update complete!");
-                        logInfo("  Atrium is safe to remove now.");
                         setLogContext(null);
                         botanist.atrium.updating = false;
                         botanist.atrium.updated = true;
