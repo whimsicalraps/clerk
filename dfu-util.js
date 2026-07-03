@@ -562,7 +562,6 @@ var device = null;
                 if (ua.includes("Edg/")) browser = "Microsoft Edge";
                 if (ua.includes("Chrome/")) browser = "Google Chrome";
                 if (ua.includes("Firefox/")) browser = "Firefox";
-                if (ua.includes("Duck/")) browser = "DuckDuckGo";
                 if (ua.includes("Safari/") && !ua.includes("Chrome/")) browser = "Safari";
 
                 document.getElementById('splash-text').textContent = `Clerk requires a browser that supports WebUSB (${browser} does not). Chromium based browsers work well (eg: Brave, Opera, Chrome, Edge)`;
