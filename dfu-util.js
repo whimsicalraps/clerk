@@ -286,7 +286,7 @@ var device = null;
                 try {
                     await botanist.fetchLatestFirmwareFile();
                 } catch (err) {
-                    console.error(`failed to download latest firmware from server: ${error}`);
+                    console.error(`failed to download latest firmware from server: ${err}`);
                     return;
                 }
             }

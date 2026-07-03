@@ -705,12 +705,11 @@ class AtriumManagerApp {
             asset.name.toLowerCase().endsWith(".dfu")
         ).name;
 
-        const dfuUrl = `https://atrium.whimsicalraps.com/firmware/${this.firmwareFilename}`;
-
         this.renderRelease();
     }
 
     async fetchLatestFirmwareFile() {
+        const dfuUrl = `https://atrium.whimsicalraps.com/firmware/${this.firmwareFilename}`;
         const response = await fetch(dfuUrl);
         this.firmware = await response.arrayBuffer();
     }
