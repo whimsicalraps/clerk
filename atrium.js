@@ -22,6 +22,7 @@ class atriumConnection {
 
         this.version = "0.0.0";
         this.updating = false;
+        this.updated = false;
 
         // check if we have webserial access:
         if ('serial' in navigator) {
@@ -346,6 +347,10 @@ class AtriumManagerApp {
     }
 
     switchTab(tabId) {
+        if(tabId === "firmwareTab"){
+            console.log("selected firmware tab");
+            this.atrium.updated = false; // unmark flag to return to normal usage
+        }
         this.tabButtons.forEach(btn => {
             btn.classList.toggle('active',btn.dataset.tab === tabId);
         });
@@ -397,13 +402,15 @@ class AtriumManagerApp {
     }
 
     _updateFirmwareTabText(preamble) {
-        if( this.isVersionEqual(preamble, "0.0.0") // 0.0.0 shows new default [not connected]
-         || this.isVersionEqual(preamble, "1.2.0") // 1.2.0
-         || (this.isVersionGreater(preamble, "1.2.0") // >1.2.0
-            && !this.isVersionGreater(preamble, "9.9.9"))) { // <9.9.9 [allows strings to pass]
+        if( this.atrium.updated ){
+            preamble = "updated";
+        } else if( this.isVersionEqual(preamble, "0.0.0") // 0.0.0 shows new default [not connected]
+                || this.isVersionEqual(preamble, "1.2.0") // 1.2.0
+                || (this.isVersionGreater(preamble, "1.2.0") // >1.2.0
+                    && !this.isVersionGreater(preamble, "9.9.9"))) { // <9.9.9 [allows strings to pass]
             preamble = "modern";
-        } else if((this.isVersionGreater(preamble, "0.0.0"))    // greater than 0.0.0
-               && (!this.isVersionGreater(preamble, "1.2.0"))){ // and less than 1.2.0
+        } else if( this.isVersionGreater(preamble, "0.0.0")     // greater than 0.0.0
+               && !this.isVersionGreater(preamble, "1.2.0")){ // and less than 1.2.0
             preamble = "default";
         }
         console.log(`switch to view: ${preamble}`);

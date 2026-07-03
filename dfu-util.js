@@ -549,6 +549,7 @@ var device = null;
                         logInfo("  Atrium is safe to remove now.");
                         setLogContext(null);
                         botanist.atrium.updating = false;
+                        botanist.atrium.updated = true;
                         botanist._updateConnectionUI();
                         botanist._updateFirmwareTabText("updated"); // call *after* _updateConnectionUI()!
                         if (!manifestationTolerant) {
