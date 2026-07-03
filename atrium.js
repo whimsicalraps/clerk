@@ -27,7 +27,7 @@ class atriumConnection {
         if ('serial' in navigator) {
             window.app = botanist;
         } else {
-            document.getElementById('splash-text').textContent = "Please use a browser which supports WebSerial and WebUSB!\nChromium based browsers are a good bet (Brave, Firefox, Chrome, Edge)";
+            document.getElementById('splash-text').textContent = "Please use a browser which supports WebUSB!\nChromium based browsers work well (Brave, Opera, Chrome, Edge)";
             document.getElementById('atriumConnectionBtn').disabled = true;
             return;
         }
@@ -787,8 +787,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (ua.includes("Duck/")) browser = "DuckDuckGo";
         if (ua.includes("Safari/") && !ua.includes("Chrome/")) browser = "Safari";
 
-        // document.getElementById('splash-text').textContent = "Clerk requires a browser that supports WebSerial and WebUSB ({browser} does not. Chromium based browsers are a good bet (eg: Brave, Chrome, Edge)";
-        document.getElementById('splash-text').textContent = `Clerk requires a browser that supports WebSerial and WebUSB (${browser} does not). Chromium based browsers are a good bet (eg: Brave, Chrome, Edge)`;
+        document.getElementById('splash-text').textContent = `Clerk requires a browser that supports WebUSB (${browser} does not). Chromium based browsers work well (eg: Brave, Opera, Chrome, Edge)`;
         document.getElementById('atriumConnectionBtn').disabled = true;
     }
 });

@@ -565,8 +565,7 @@ var device = null;
                 if (ua.includes("Duck/")) browser = "DuckDuckGo";
                 if (ua.includes("Safari/") && !ua.includes("Chrome/")) browser = "Safari";
 
-                // document.getElementById('splash-text').textContent = "Clerk requires a browser that supports WebSerial and WebUSB ({browser} does not. Chromium based browsers are a good bet (eg: Brave, Chrome, Edge)";
-                document.getElementById('splash-text').textContent = `Clerk requires a browser that supports WebSerial and WebUSB (${browser} does not). Chromium based browsers are a good bet (eg: Brave, Chrome, Edge)`;
+                document.getElementById('splash-text').textContent = `Clerk requires a browser that supports WebUSB (${browser} does not). Chromium based browsers work well (eg: Brave, Opera, Chrome, Edge)`;
             }
             document.getElementById('atriumConnectionBtn').disabled = true;
             // connectButton.disabled = true;
