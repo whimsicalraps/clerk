@@ -395,7 +395,7 @@ class AtriumManagerApp {
         }
     }
 
-    _updateFirmwareTabText(preamble){
+    _updateFirmwareTabText(preamble) {
         const dfu_divs = document.querySelectorAll('div[data-preamble-version]');
         dfu_divs.forEach(div => {
             const version = div.getAttribute('data-preamble-version'); // which preamble section
@@ -407,10 +407,6 @@ class AtriumManagerApp {
                 div.style.display = 'none'; // hide it
             }
         });
-    }
-
-    _updateCompleteUI(){
-        _updateFirmwareTabText("updated");
     }
 
     _stringToVersion(str) {

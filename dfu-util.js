@@ -350,7 +350,7 @@ var device = null;
             event.preventDefault();
             event.stopPropagation();
             // detect Windows
-            var windoze = await isWindows();
+            var windoze = isWindows();
             if(windoze){
                 // update the preamble to alert about Zadig driver issue
                 botanist._updateFirmwareTabText("windoze");
