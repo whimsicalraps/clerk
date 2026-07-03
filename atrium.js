@@ -402,7 +402,8 @@ class AtriumManagerApp {
     }
 
     _updateFirmwareTabText(preamble) {
-        if( this.atrium.updated ){
+        if( this.atrium.updated === true ){
+            console.log("updated override");
             preamble = "updated";
         } else if( this.isVersionEqual(preamble, "0.0.0") // 0.0.0 shows new default [not connected]
                 || this.isVersionEqual(preamble, "1.2.0") // 1.2.0
