@@ -316,7 +316,6 @@ var device = null;
                 botanist.atrium.updating = true;
                 botanist.atrium.writeLine("^^b");
             }
-            console.log("breakpoint");
             try {
                 let selectedDevice;
                 // first look for previously authorized devices
@@ -333,7 +332,6 @@ var device = null;
                     }
                     await new Promise(resolve => setTimeout(resolve, 100)); // wait 100ms
                 }
-                console.log("breakpoint2");
                 // fallback to the selection dialog (first-time connection)
                 if(!selectedDevice){
                     selectedDevice = await navigator.usb.requestDevice({filters});
@@ -580,7 +578,6 @@ var device = null;
             } else {
                 console.log('WebUSB not available');
                 const ua = navigator.userAgent;
-                console.log(ua);
 
                 var browser = "this browser"
                 if (ua.includes("Edg/")) browser = "Microsoft Edge";
