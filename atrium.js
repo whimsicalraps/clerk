@@ -708,14 +708,12 @@ class AtriumManagerApp {
 
         const dfuUrl = `https://atrium.whimsicalraps.com/firmware/${this.firmwareFilename}`;
 
-        try {
-            const response = await fetch(dfuUrl);
-            this.firmware = await response.arrayBuffer();
-        } catch (error) {
-            console.error(`Failed to fetch DFU file: ${error}`);
-        }
-
         this.renderRelease();
+    }
+
+    async fetchLatestFirmwareFile() {
+        const response = await fetch(dfuUrl);
+        this.firmware = await response.arrayBuffer();
     }
 
     delay(ms) {

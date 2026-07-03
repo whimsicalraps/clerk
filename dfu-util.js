@@ -281,6 +281,15 @@ var device = null;
         const audio = document.getElementById("keepAliveAudio");
 
         async function updateFlow() {
+            // download the firmware file
+            if(!updatingFromFile){ // updating from latest, so fetch from server
+                try {
+                    await botanist.fetchLatestFirmwareFile();
+                } catch (err) {
+                    console.error(`failed to download latest firmware from server: ${error}`);
+                    return;
+                }
+            }
             // start keepalive audio to continue updating when changing page
             try {
                 await audio.play();
