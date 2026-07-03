@@ -136,7 +136,7 @@ class atriumConnection {
                 const { value, done } = await this.reader.read();
                 if (done) break;
                 if (value) {
-                    console.log("got line from atrium: ", value);
+                    console.log("reading: ", value);
                 }
                 if (value && this.onDataReceived) {
                     // Add to buffer
@@ -190,7 +190,7 @@ class atriumConnection {
     }
 
     async write(data) {
-        console.log(`writing ${data}`);
+        console.log(`sending: ${data}`);
         if (!this.isConnected || !this.writer) {
             throw new Error('Not connected');
         }
@@ -475,7 +475,7 @@ class AtriumManagerApp {
             await this.atrium.write(command);
             await this.delay(100);
             await this.atrium.write("^^w");
-            console.log('Settings sent to device:', command);
+            console.log('Settings sent:', command);
         } catch (err) {
             console.error('Error sending settings:', err);
         }
@@ -653,7 +653,7 @@ class AtriumManagerApp {
                 await this.delay(100);
                 await this.atrium.write("^^w"); // or ^^e to execute immediately.
                 console.log(
-                    `uploaded preset ${this.pendingUploadPreset}`,
+                    `uploaded preset: ${this.pendingUploadPreset}`,
                     text
                 );
             } catch (err) {
