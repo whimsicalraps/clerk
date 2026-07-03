@@ -409,7 +409,7 @@ class AtriumManagerApp {
         } else {
             const compare = "1.2.0"
             const gt = compare.localeCompare(preamble, undefined, { numeric: true });
-            console.log(`tabtext>: ${gt}`);
+            console.log(`tabtext>: ${compare}, ${preamble} -> ${gt}`);
             console.log(`tabtext -> unchanged`);
         }
         const dfu_divs = document.querySelectorAll('div[data-preamble-version]');
