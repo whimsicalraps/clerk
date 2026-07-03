@@ -405,6 +405,7 @@ class AtriumManagerApp {
                && (!this.isVersionGreater(preamble, "1.2.0"))){ // and less than 1.2.0
             preamble = "default";
         }
+        console.log(`switch to view: ${preamble}`);
         const dfu_divs = document.querySelectorAll('div[data-preamble-version]');
         dfu_divs.forEach(div => {
             const version = div.getAttribute('data-preamble-version'); // which preamble section

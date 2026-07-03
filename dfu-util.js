@@ -291,6 +291,7 @@ var device = null;
             // detect Windows
             if(isWindows()){
                 // update the preamble to alert about Zadig driver issue
+                console.log("show the windows mode!");
                 botanist._updateFirmwareTabText("windoze");
             }
             // download the firmware file
