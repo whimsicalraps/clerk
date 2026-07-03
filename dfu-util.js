@@ -313,8 +313,8 @@ var device = null;
             let filters = [ {vendorId: 0xCAFE, productId: 0xDF11}, // atrium bootloader [write fw only]
                             {vendorId: 0x0483, productId: 0xDF11} ]; // ST bootloader [also write bootloader]
             if (botanist.atrium.isConnected) {
-                botanist.atrium.writeLine("^^b");
                 botanist.atrium.updating = true;
+                botanist.atrium.writeLine("^^b");
             }
             console.log("breakpoint");
             try {

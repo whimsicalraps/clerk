@@ -383,7 +383,7 @@ class AtriumManagerApp {
 
             if (this.atrium.updating) {
                 this.connectBtn.textContent = 'Updating...';
-            } else { // only update version string if we disconnected (not during update)
+            } else { // reset version string on disconnection
                 this.atrium.version = "0.0.0";
                 this._checkVersioning();
                 this.connectBtn.textContent = 'Connect';
