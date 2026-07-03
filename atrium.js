@@ -350,6 +350,7 @@ class AtriumManagerApp {
         if(tabId === "firmwareTab"){
             console.log("selected firmware tab");
             this.atrium.updated = false; // unmark flag to return to normal usage
+            this._updateFirmwareTabText(this.atrium.version);
         }
         this.tabButtons.forEach(btn => {
             btn.classList.toggle('active',btn.dataset.tab === tabId);
