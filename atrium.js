@@ -432,7 +432,7 @@ class AtriumManagerApp {
             this.connectedVersion.textContent = `current version: ${this.atrium.version}`;
         }
         // modify DFU preamble text
-        _updateFirmwareTabText(this.atrium.version);
+        this._updateFirmwareTabText(this.atrium.version);
 
         this.initRelease();
 
