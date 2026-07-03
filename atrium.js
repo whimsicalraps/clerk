@@ -184,7 +184,6 @@ class atriumConnection {
                 }
                 
                 if (this.onConnectionChange) {
-                    console.log("onConnectionChange");
                     this.onConnectionChange(false, 'device disconnected. please reconnect > ' );
                 }
             }
@@ -348,7 +347,6 @@ class AtriumManagerApp {
 
     switchTab(tabId) {
         if(tabId === "firmwareTab"){
-            console.log("selected firmware tab");
             this.atrium.updated = false; // unmark flag to return to normal usage
             this._updateFirmwareTabText(this.atrium.version);
         }
@@ -404,7 +402,6 @@ class AtriumManagerApp {
 
     _updateFirmwareTabText(preamble) {
         if( this.atrium.updated === true ){
-            console.log("updated override");
             preamble = "updated";
         } else if( this.isVersionEqual(preamble, "0.0.0") // 0.0.0 shows new default [not connected]
                 || this.isVersionEqual(preamble, "1.2.0") // 1.2.0
@@ -415,7 +412,6 @@ class AtriumManagerApp {
                && !this.isVersionGreater(preamble, "1.2.0")){ // and less than 1.2.0
             preamble = "default";
         }
-        console.log(`switch to view: ${preamble}`);
         const dfu_divs = document.querySelectorAll('div[data-preamble-version]');
         dfu_divs.forEach(div => {
             const version = div.getAttribute('data-preamble-version'); // which preamble section
