@@ -395,16 +395,22 @@ class AtriumManagerApp {
         }
     }
 
-    _updateCompleteUI(){
+    _updateFirmwareTabText(preamble){
         const dfu_divs = document.querySelectorAll('div[data-preamble-version]');
         dfu_divs.forEach(div => {
-            const version = div.getAttribute('data-preamble-version');
-            if (version == "updated") { // show the completed text
-                div.style.display = '';
-            } else { // disable other displays
-                div.style.display = 'none';
+            const version = div.getAttribute('data-preamble-version'); // which preamble section
+            if ((version == preamble) // match strings (eg. updated, windoze)
+             || (!this.isVersionGreater("1.2.0", preamble) // match a modern version
+                || this.isVersionEqual("0.0.0", preamble))) {
+                div.style.display = ''; // enable it
+            } else {
+                div.style.display = 'none'; // hide it
             }
         });
+    }
+
+    _updateCompleteUI(){
+        _updateFirmwareTabText("updated");
     }
 
     _stringToVersion(str) {
@@ -430,18 +436,8 @@ class AtriumManagerApp {
             this.connectedVersion.textContent = `current version: ${this.atrium.version}`;
         }
         // modify DFU preamble text
-        const dfu_divs = document.querySelectorAll('div[data-preamble-version]');
-        dfu_divs.forEach(div => {
-            const version = div.getAttribute('data-preamble-version');
-            if (!this.isVersionGreater("1.2.0", this.atrium.version)
-                || this.isVersionEqual("0.0.0", this.atrium.version)) {
-                if (version == "default" || version == "updated") { // no device uses 'new' version
-                    div.style.display = 'none';
-                } else { // 1.0.0 <= version < 1.2.0
-                    div.style.display = '';
-                }
-            }
-        });
+        _updateFirmwareTabText(this.atrium.version);
+
         this.initRelease();
 
         if (this.release != null && this.atrium.isConnected && 

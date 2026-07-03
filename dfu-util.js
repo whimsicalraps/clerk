@@ -323,6 +323,7 @@ var device = null;
                 if(!selectedDevice){
                     selectedDevice = await navigator.usb.requestDevice({filters});
                 }
+                botanist._updateFirmwareTabText(botanist.atrium.version); // revert to normal display
                 // now initialize the device & start DFU process
                 const interfaces = dfu.findDeviceDfuInterfaces(selectedDevice);
                 await fixInterfaceNames(selectedDevice, interfaces);
@@ -338,9 +339,22 @@ var device = null;
 
         updateToLatestButton.addEventListener("click", updateFlow);
 
+        async function isWindows() {
+            if (navigator.userAgentData) {
+                return navigator.userAgentData.platform === "Windows";
+            }
+            return navigator.platform.startsWith("Win");
+        }
+
         downloadButton.addEventListener("click", function(event) {
             event.preventDefault();
             event.stopPropagation();
+            // detect Windows
+            var windoze = await isWindows();
+            if(windoze){
+                // update the preamble to alert about Zadig driver issue
+                botanist._updateFirmwareTabText("windoze");
+            }
             updateFlow();
         });
 
@@ -534,7 +548,7 @@ var device = null;
                         setLogContext(null);
                         botanist.atrium.updating = false;
                         botanist._updateConnectionUI();
-                        botanist._updateCompleteUI(); // call *after* connection to ensure latch
+                        botanist._updateFirmwareTabText("updated"); // call *after* _updateConnectionUI()!
                         if (!manifestationTolerant) {
                             device.waitDisconnected(5000).then(
                                 dev => {
