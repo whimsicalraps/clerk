@@ -396,13 +396,18 @@ class AtriumManagerApp {
     }
 
     _updateFirmwareTabText(preamble) {
+        console.log(`tabtext: ${preamble}`);
         if( this.isVersionEqual("0.0.0", preamble) // 0.0.0 shows new default [not connected]
          || this.isVersionEqual("1.2.0", preamble) // 1.2.0
          || this.isVersionGreater("1.2.0", preamble)) { // >1.2.0
+            console.log(`tabtext -> modern`);
             preamble = "modern";
         } else if((this.isVersionGreater("0.0.0", preamble))    // greater than 0.0.0
                && (!this.isVersionGreater("1.2.0", preamble))){ // and less than 1.2.0
+            console.log(`tabtext -> default`);
             preamble = "default";
+        } else {
+            console.log(`tabtext -> unchanged`);
         }
         const dfu_divs = document.querySelectorAll('div[data-preamble-version]');
         dfu_divs.forEach(div => {
