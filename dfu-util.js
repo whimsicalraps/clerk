@@ -280,7 +280,19 @@ var device = null;
 
         const audio = document.getElementById("keepAliveAudio");
 
+        async function isWindows() {
+            if (navigator.userAgentData) {
+                return navigator.userAgentData.platform === "Windows";
+            }
+            return navigator.platform.startsWith("Win");
+        }
+
         async function updateFlow() {
+            // detect Windows
+            if(isWindows()){
+                // update the preamble to alert about Zadig driver issue
+                botanist._updateFirmwareTabText("windoze");
+            }
             // download the firmware file
             if(!updatingFromFile){ // updating from latest, so fetch from server
                 try {
@@ -339,22 +351,9 @@ var device = null;
 
         updateToLatestButton.addEventListener("click", updateFlow);
 
-        async function isWindows() {
-            if (navigator.userAgentData) {
-                return navigator.userAgentData.platform === "Windows";
-            }
-            return navigator.platform.startsWith("Win");
-        }
-
         downloadButton.addEventListener("click", function(event) {
             event.preventDefault();
             event.stopPropagation();
-            // detect Windows
-            var windoze = isWindows();
-            if(windoze){
-                // update the preamble to alert about Zadig driver issue
-                botanist._updateFirmwareTabText("windoze");
-            }
             updateFlow();
         });
 
