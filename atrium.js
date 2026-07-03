@@ -407,6 +407,8 @@ class AtriumManagerApp {
             console.log(`tabtext -> default`);
             preamble = "default";
         } else {
+            const gt = this.isVersionGreater("1.2.0", preamble);
+            console.log(`tabtext>: ${gt}`);
             console.log(`tabtext -> unchanged`);
         }
         const dfu_divs = document.querySelectorAll('div[data-preamble-version]');
