@@ -3,6 +3,8 @@ web utility for atrium
 
 public hosted at: https://atrium.whimsicalraps.com/clerk/
 
+bleeding edge dev version at: https://atrium.whimsicalraps.com/dev/clerk/
+
 # documentation
 see the [atrium manual](https://atrium.whimsicalraps.com/manual/the-clerk/) for instructions & troubleshooting steps.
 
