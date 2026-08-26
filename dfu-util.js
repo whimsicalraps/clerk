@@ -279,6 +279,14 @@ var device = null;
         updatePane.style.display = 'none';
 
         function updateFlow() {
+            if (botanist.atrium.isConnected
+                && botanist.atrium.version !== "0.0.0"
+                && botanist.isBeyondClerkFirmware(botanist.atrium.version)) {
+                setLogContext(downloadLog);
+                clearLog(downloadLog);
+                logError(botanist.clerkUnsupportedDeviceMessage());
+                return;
+            }
             let filters = [ {vendorId: 0xcafe, productId: 0xdf11}, // atrium bootloader [write fw only]
                             {vendorId: 0x0483, productId: 0xdf11} ]; // ST bootloader [also write bootloader]
             if (botanist.atrium.isConnected) {
@@ -297,7 +305,11 @@ var device = null;
             });
         }
 
-        updateToLatestButton.addEventListener("click", updateFlow);
+        updateToLatestButton.addEventListener("click", function() {
+            updatingFromFile = false;
+            firmwareFile = null;
+            updateFlow();
+        });
 
         downloadButton.addEventListener("click", function(event) {
             event.preventDefault();
@@ -307,11 +319,13 @@ var device = null;
 
         updateFromFileButton.addEventListener("click", function() {
             updatingFromFile = true;
+            firmwareFile = null;
             updatePane.style.display = 'block';
             updateFromFileDiv.style.display = 'block';
 
-            downloadButton.disabled = false;
+            downloadButton.disabled = true;
             firmwareFileField.disabled = false;
+            firmwareFileField.value = '';
 
             var objDiv = document.getElementById("firmwareTab");
             objDiv.scrollIntoView(false);
@@ -442,22 +456,61 @@ var device = null;
 
         firmwareFileField.addEventListener("change", function() {
             firmwareFile = null;
+            downloadButton.disabled = true;
             if (firmwareFileField.files.length > 0) {
                 let file = firmwareFileField.files[0];
                 let reader = new FileReader();
                 reader.onload = function() {
+                    setLogContext(downloadLog);
+                    clearLog(downloadLog);
+                    const rejected = botanist.rejectFirmwareIfTooNew(reader.result, file.name);
+                    if (rejected) {
+                        firmwareFile = null;
+                        firmwareFileField.value = '';
+                        logError(rejected);
+                        downloadButton.disabled = true;
+                        return;
+                    }
                     firmwareFile = reader.result;
+                    downloadButton.disabled = false;
                 };
                 reader.readAsArrayBuffer(file);
             }
         });
 
         async function beginDFU(hasBootloader) {
-            if (firmwareFile == null) {
+            setLogContext(downloadLog);
+            if (updatingFromFile) {
+                if (firmwareFile == null) {
+                    logError("Choose a firmware file first.");
+                    return false;
+                }
+                const rejected = botanist.rejectFirmwareIfTooNew(
+                    firmwareFile,
+                    firmwareFileField.files[0] && firmwareFileField.files[0].name
+                );
+                if (rejected) {
+                    logError(rejected);
+                    firmwareFile = null;
+                    downloadButton.disabled = true;
+                    return false;
+                }
+                console.log("using the provided firmware file.");
+            } else {
+                if (botanist.atrium.isConnected
+                    && botanist.atrium.version !== "0.0.0"
+                    && botanist.isBeyondClerkFirmware(botanist.atrium.version)) {
+                    clearLog(downloadLog);
+                    logError(botanist.clerkUnsupportedDeviceMessage());
+                    return false;
+                }
+                if (botanist.firmware == null) {
+                    clearLog(downloadLog);
+                    logError("No Clerk-compatible firmware is available to flash.");
+                    return false;
+                }
                 console.log("updating to latest firmware from git.");
                 firmwareFile = botanist.firmware;
-            } else {
-                console.log("using the provided firmware file.");
             }
             if (!configForm.checkValidity()) {
                 configForm.reportValidity();

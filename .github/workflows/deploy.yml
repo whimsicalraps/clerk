@@ -16,8 +16,18 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           port: ${{ secrets.SERVER_PORT }}
+          # appleboy defaults to continuing after a failed command, which is
+          # why a similar deploy previously reported success after git pull failed.
+          script_stop: true
           script: |
+            set -euo pipefail
+
             cd ~/git_repos/atrium-web-manager
-            git reset --hard
-            git pull origin main
+
+            # Fetch + hard reset avoids merge. git clean removes leftover
+            # untracked files that would otherwise block the update.
+            git fetch origin main
+            git reset --hard origin/main
+            git clean -fd
+
             rsync -av --delete ~/git_repos/atrium-web-manager/ ~/atrium.whimsicalraps.com/clerk/

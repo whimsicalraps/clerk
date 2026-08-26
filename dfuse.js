@@ -295,6 +295,58 @@ var dfuse = {};
         return elements;
     }
 
+    dfuse.parseDfuFile = parseDfuFile;
+
+    // Atrium writes Firmware_version_t { magic 0xC001CAFE, git_version[32] }
+    // at a fixed flash address. See firmware/system/M7/STM32H745ZITX_FLASH.ld
+    const FIRMWARE_VERSION_MAGIC = 0xC001CAFE;
+    const FIRMWARE_VERSION_ADDRESS = 0x0809FFC0;
+
+    function readVersionAt(bytes, offset) {
+        if (offset < 0 || offset + 36 > bytes.length) return null;
+        const magic = bytes[offset]
+            | (bytes[offset + 1] << 8)
+            | (bytes[offset + 2] << 16)
+            | (bytes[offset + 3] << 24);
+        if ((magic >>> 0) !== FIRMWARE_VERSION_MAGIC) return null;
+        const str = new TextDecoder("ascii")
+            .decode(bytes.subarray(offset + 4, offset + 36))
+            .split("\0", 1)[0]
+            .trim();
+        if (!/\d+\.\d+\.\d+/.test(str)) return null;
+        return str;
+    }
+
+    function scanVersionMagic(bytes) {
+        for (let i = 0; i + 36 <= bytes.length; i++) {
+            if (bytes[i] === 0xFE && bytes[i + 1] === 0xCA
+                && bytes[i + 2] === 0x01 && bytes[i + 3] === 0xC0) {
+                const version = readVersionAt(bytes, i);
+                if (version) return version;
+            }
+        }
+        return null;
+    }
+
+    dfuse.extractFirmwareVersion = function(buffer) {
+        if (!buffer) return null;
+        const elements = parseDfuFile(buffer);
+        if (elements && elements.length) {
+            for (const elem of elements) {
+                if (elem.addr <= FIRMWARE_VERSION_ADDRESS
+                    && (elem.addr + elem.size) >= (FIRMWARE_VERSION_ADDRESS + 36)) {
+                    const version = readVersionAt(elem.data, FIRMWARE_VERSION_ADDRESS - elem.addr);
+                    if (version) return version;
+                }
+            }
+            for (const elem of elements) {
+                const version = scanVersionMagic(elem.data);
+                if (version) return version;
+            }
+        }
+        return scanVersionMagic(new Uint8Array(buffer));
+    };
+
 dfuse.Device.prototype.do_download = async function(xfer_size, data, manifestationTolerant, modernBootloader) {
     if (!this.memoryInfo || !this.memoryInfo.segments) {
         throw "No memory map available";
@@ -303,6 +355,12 @@ dfuse.Device.prototype.do_download = async function(xfer_size, data, manifestati
     var elements = parseDfuFile(data);
     if (!elements || elements.length === 0) {
         throw "No elements found in DFU file";
+    }
+
+    const fileVersion = dfuse.extractFirmwareVersion(data);
+    if (fileVersion && typeof botanist !== "undefined"
+        && botanist.isBeyondClerkFirmware(fileVersion)) {
+        throw botanist.clerkFirmwareRejectedMessage(fileVersion);
     }
 
     // check if the provided firmware file matches the modernBootloader flag

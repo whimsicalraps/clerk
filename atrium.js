@@ -231,9 +231,13 @@ class AtriumManagerApp {
         // preset built line by line while downloading
         this.tempPreset = null;
 
+        // Clerk manages Atrium through v1.3.2. v1.4.0+ is RISO's domain.
+        this.CLERK_MAX_FIRMWARE_VERSION = "1.3.2";
+
         // updates
         this.enterBootloaderBtn = document.getElementById('enterBootloaderBtn');
         this.release = null;
+        this._clerkReleasePromise = null;
         this.initRelease();
 
         this._checkVersioning();
@@ -367,7 +371,19 @@ class AtriumManagerApp {
         });
         this.initRelease();
 
-        if (this.release != null && this.atrium.isConnected && 
+        const latestBtn = document.getElementById('updateToLatestBtn');
+        const fromFileBtn = document.getElementById('updateFromFileBtn');
+        const deviceBeyondClerk = this.atrium.isConnected
+            && this.atrium.version !== "0.0.0"
+            && this.isBeyondClerkFirmware(this.atrium.version);
+        if (latestBtn) {
+            latestBtn.disabled = deviceBeyondClerk;
+        }
+        if (fromFileBtn) {
+            fromFileBtn.disabled = deviceBeyondClerk;
+        }
+
+        if (this.release != null && this.atrium.isConnected && !deviceBeyondClerk &&
             this.isVersionGreater(this.release.tag_version, this.atrium.version)) {
             document.querySelector('[data-tab="firmwareTab"]').classList.add('pulsing');
         } else {
@@ -590,9 +606,7 @@ class AtriumManagerApp {
     }
 
 
-    async fetchLatestRelease() {
-        const url = "https://api.github.com/repos/whimsicalraps/atrium-firmware/releases/latest";
-
+    async fetchGithubJson(url) {
         const response = await fetch(url, {
             headers: {
                 "Accept": "application/vnd.github+json"
@@ -606,39 +620,120 @@ class AtriumManagerApp {
         return await response.json();
     }
 
-    renderRelease() {
-        const releaseNotesElement = document.getElementById("release-notes");
-        var isLatest = this.isVersionEqual(this.atrium.version, this.release.tag_version);
-        const title = `${this.release.name || this.release.tag_name}${isLatest ? " <span class='up-to-date'>[up to date!]</span>" : ""}`;
-
-        if (releaseNotesElement) {
-            releaseNotesElement.innerHTML = `
-                <h2>${title}</h2>
-                <pre style="white-space: pre-wrap;">${this.release.body.split('\r')[0]}</pre>
-                <br/><a href="${this.release.html_url}">view full release notes</a>
-            `;
+    _releaseTagVersion(release) {
+        if (!release || !release.tag_name) return null;
+        try {
+            return this._stringToVersion(release.tag_name);
+        } catch (error) {
+            return null;
         }
     }
 
-
-    // todo: error check
-    async initRelease() {
-        this.release = await this.fetchLatestRelease();
-        this.release.tag_version = this._stringToVersion(this.release.tag_name);
-        this.firmwareFilename = this.release.assets.find(asset =>
+    _selectDfuAsset(release) {
+        const dfus = (release.assets || []).filter(asset =>
             asset.name.toLowerCase().endsWith(".dfu")
-        ).name;
+        );
+        return dfus.find(asset => /atrium_v/i.test(asset.name) && !/factory/i.test(asset.name))
+            || dfus.find(asset => !/factory/i.test(asset.name))
+            || dfus[0]
+            || null;
+    }
 
-        const dfuUrl = `https://atrium.whimsicalraps.com/firmware/${this.firmwareFilename}`;
+    // Newest GitHub release Clerk is allowed to offer: v1.3.2 or earlier.
+    // `/releases/latest` would happily return v1.4.0+ if those tags land by mistake.
+    async fetchClerkRelease() {
+        const releases = await this.fetchGithubJson(
+            "https://api.github.com/repos/whimsicalraps/atrium-firmware/releases?per_page=100"
+        );
+        const compatible = (Array.isArray(releases) ? releases : [])
+            .filter(release => !release.draft)
+            .map(release => {
+                release.tag_version = this._releaseTagVersion(release);
+                return release;
+            })
+            .filter(release => release.tag_version && !this.isBeyondClerkFirmware(release.tag_version))
+            .sort((a, b) => this.compareVersionTriples(b.tag_version, a.tag_version));
 
-        try {
-            const response = await fetch(dfuUrl);
-            this.firmware = await response.arrayBuffer();
-        } catch (error) {
-            console.error(`Failed to fetch DFU file: ${error}`);
+        if (compatible.length > 0) {
+            return compatible[0];
         }
 
+        const fallback = await this.fetchGithubJson(
+            "https://api.github.com/repos/whimsicalraps/atrium-firmware/releases/tags/v"
+            + this.CLERK_MAX_FIRMWARE_VERSION
+        );
+        fallback.tag_version = this._releaseTagVersion(fallback);
+        return fallback;
+    }
+
+    renderRelease() {
+        const releaseNotesElement = document.getElementById("release-notes");
+        if (!releaseNotesElement) return;
+
+        if (!this.release) {
+            releaseNotesElement.innerHTML = `
+                <h2>firmware</h2>
+                <p>Couldn't load a Clerk-compatible release (v${this.CLERK_MAX_FIRMWARE_VERSION} or earlier).</p>
+            `;
+            return;
+        }
+
+        var isLatest = this.atrium.version !== "0.0.0"
+            && !this.isBeyondClerkFirmware(this.atrium.version)
+            && this.isVersionEqual(this.atrium.version, this.release.tag_version);
+        const title = `${this.release.name || this.release.tag_name}${isLatest ? " <span class='up-to-date'>[up to date!]</span>" : ""}`;
+
+        releaseNotesElement.innerHTML = `
+            <h2>${title}</h2>
+            <pre style="white-space: pre-wrap;">${(this.release.body || "").split('\r')[0]}</pre>
+            <br/><a href="${this.release.html_url}">view full release notes</a>
+        `;
+    }
+
+    async initRelease() {
+        if (!this._clerkReleasePromise) {
+            this._clerkReleasePromise = this._loadClerkRelease();
+        }
+        try {
+            await this._clerkReleasePromise;
+        } catch (error) {
+            console.error('Failed to load Clerk firmware release:', error);
+            this._clerkReleasePromise = null;
+        }
         this.renderRelease();
+    }
+
+    async _loadClerkRelease() {
+        this.release = await this.fetchClerkRelease();
+        if (!this.release || !this.release.tag_version) {
+            throw new Error("no Clerk-compatible GitHub release");
+        }
+        if (this.isBeyondClerkFirmware(this.release.tag_version)) {
+            this.release = null;
+            throw new Error("GitHub release is newer than Clerk supports");
+        }
+
+        const asset = this._selectDfuAsset(this.release);
+        this.firmwareFilename = asset && asset.name;
+        if (!this.firmwareFilename) {
+            throw new Error("no dfu asset on Clerk-compatible release");
+        }
+
+        const dfuUrl = `https://atrium.whimsicalraps.com/firmware/${this.firmwareFilename}`;
+        const response = await fetch(dfuUrl);
+        if (!response.ok) {
+            throw new Error(`Failed to fetch DFU file: ${response.status} ${response.statusText}`);
+        }
+        this.firmware = await response.arrayBuffer();
+
+        // Hosted file is the last accidental-publish backstop.
+        if (typeof dfuse !== "undefined" && dfuse.extractFirmwareVersion) {
+            const baked = dfuse.extractFirmwareVersion(this.firmware);
+            if (baked && this.isBeyondClerkFirmware(baked)) {
+                this.firmware = null;
+                throw new Error(`hosted firmware ${baked} is newer than Clerk supports`);
+            }
+        }
     }
 
     delay(ms) {
@@ -654,6 +749,59 @@ class AtriumManagerApp {
     isVersionEqual = (a, b) => {
       return a.localeCompare(b, undefined, { numeric: true }) === 0;
     };
+
+    parseVersionTriple(str) {
+        const match = String(str || "").match(/(\d+)\.(\d+)\.(\d+)/);
+        if (!match) return null;
+        return { major: Number(match[1]), minor: Number(match[2]), patch: Number(match[3]) };
+    }
+
+    compareVersionTriples(a, b) {
+        const pa = this.parseVersionTriple(a);
+        const pb = this.parseVersionTriple(b);
+        if (!pa || !pb) return 0;
+        if (pa.major !== pb.major) return pa.major - pb.major;
+        if (pa.minor !== pb.minor) return pa.minor - pb.minor;
+        return pa.patch - pb.patch;
+    }
+
+    isBeyondClerkFirmware(version) {
+        return this.compareVersionTriples(version, this.CLERK_MAX_FIRMWARE_VERSION) > 0;
+    }
+
+    versionFromFilename(name) {
+        if (!name) return null;
+        const base = String(name).replace(/\.(dfu|bin)$/i, "");
+        const match = base.match(/v(\d+\.\d+\.\d+\S*)/i);
+        if (!match) return null;
+        try {
+            return this._stringToVersion(match[1]);
+        } catch (error) {
+            return match[1];
+        }
+    }
+
+    clerkFirmwareRejectedMessage(version) {
+        const shown = version ? ` (${version})` : "";
+        return `Clerk only supports firmware through v${this.CLERK_MAX_FIRMWARE_VERSION}. This file${shown} cannot be loaded.`;
+    }
+
+    clerkUnsupportedDeviceMessage() {
+        return `This Atrium is running firmware newer than v${this.CLERK_MAX_FIRMWARE_VERSION}. Clerk cannot update it.`;
+    }
+
+    rejectFirmwareIfTooNew(buffer, filename) {
+        const fromBinary = (typeof dfuse !== "undefined" && dfuse.extractFirmwareVersion)
+            ? dfuse.extractFirmwareVersion(buffer)
+            : null;
+        const fromName = this.versionFromFilename(filename);
+        const versions = [fromBinary, fromName].filter(Boolean);
+        const tooNew = versions.find(version => this.isBeyondClerkFirmware(version));
+        if (tooNew) {
+            return this.clerkFirmwareRejectedMessage(tooNew);
+        }
+        return null;
+    }
 
     disableDivContent(div) {
         const elements = div.querySelectorAll(
