@@ -46,7 +46,7 @@ class atriumConnection {
 
             // todo: break into a separate function, where we flush the entire atrium output stream until we get ^^v...
             // shim: grab the version number before anything else.
-            this.write("^^v");
+            this.write("^^v\n");
             // let { value, done } = await this.reader.read();
             // this.write("^^v");
 
@@ -409,11 +409,18 @@ class AtriumManagerApp {
         const command = this._serializeSettings(settings);
 
         try {
-            await this.atrium.write("^^s");
+            // Every ^^ command ends in a newline. v1.3.x reads the save slot
+            // from the 4th byte of this packet without checking its length,
+            // so a bare "^^s" picked up whatever the previous packet left
+            // there: after ^^p5 or ^^s5 the settings were saved over patch 5.
+            // v1.4.6+ ignores a command shorter than 4 bytes, so a bare
+            // "^^s" / "^^w" does nothing there at all. "^^s\n" means the
+            // Scroll on both.
+            await this.atrium.write("^^s\n");
             await this.delay(200);
             await this.atrium.write(command);
             await this.delay(100);
-            await this.atrium.write("^^w");
+            await this.atrium.write("^^w\n");
             console.log('Settings sent to device:', command);
         } catch (err) {
             console.error('Error sending settings:', err);
@@ -467,7 +474,7 @@ class AtriumManagerApp {
 
       try {
         // ^^p1 .. ^^p5 (^^p0 is the template)
-        await this.atrium.write(`^^p${presetNumber}`);
+        await this.atrium.write(`^^p${presetNumber}\n`);
         // once the atrium command is written, _handleSerialData will actually read the preset...
       } catch (err) {
         // TODO: error handling, both here and in _handleSerialData
@@ -590,7 +597,7 @@ class AtriumManagerApp {
                     await this.delay(1);
                 }
                 await this.delay(100);
-                await this.atrium.write("^^w"); // or ^^e to execute immediately.
+                await this.atrium.write("^^w\n"); // or ^^e to execute immediately.
                 console.log(
                     `uploaded preset ${this.pendingUploadPreset}`,
                     text
