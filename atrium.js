@@ -790,6 +790,17 @@ class AtriumManagerApp {
         return `This Atrium is running firmware newer than v${this.CLERK_MAX_FIRMWARE_VERSION}. Clerk cannot update it.`;
     }
 
+    clerkInstalledTooNewMessage(version) {
+        return `This Atrium has firmware ${version} installed, which is newer than v${this.CLERK_MAX_FIRMWARE_VERSION}. `
+            + `Clerk cannot update it, and nothing was changed. Use Foam to update it.`;
+    }
+
+    clerkNewPatchesMessage(slots) {
+        return `This Atrium has patches saved by firmware newer than v${this.CLERK_MAX_FIRMWARE_VERSION} `
+            + `(slot${slots.length > 1 ? "s" : ""} ${slots.join(", ")}). v${this.CLERK_MAX_FIRMWARE_VERSION} cannot read them, `
+            + `so Clerk will not install it, and nothing was changed. Use Foam to update this Atrium.`;
+    }
+
     rejectFirmwareIfTooNew(buffer, filename) {
         const fromBinary = (typeof dfuse !== "undefined" && dfuse.extractFirmwareVersion)
             ? dfuse.extractFirmwareVersion(buffer)

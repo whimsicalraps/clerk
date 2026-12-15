@@ -347,6 +347,66 @@ var dfuse = {};
         return scanVersionMagic(new Uint8Array(buffer));
     };
 
+    // Reads `length` bytes of flash at `address` with a DfuSe UPLOAD. Both the
+    // Atrium bootloader and the ST ROM bootloader serve reads. Returns a
+    // Uint8Array, or null if the read failed for any reason (the caller decides
+    // what an unreadable answer means).
+    dfuse.Device.prototype.readFlash = async function(address, length) {
+        try {
+            let state = await this.getState();
+            if (state != dfu.dfuIDLE) {
+                await this.abortToIdle();
+            }
+            await this.dfuseCommand(dfuse.SET_ADDRESS, address, 4);
+            await this.abortToIdle();
+            // block 2 reads from exactly the SET_ADDRESS pointer
+            const view = await this.upload(length, 2);
+            await this.abortToIdle();
+            if (!view || view.byteLength < length) return null;
+            return new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+        } catch (error) {
+            console.log(`could not read 0x${address.toString(16)}: ${error}`);
+            try { await this.abortToIdle(); } catch (_) {}
+            return null;
+        }
+    };
+
+    // The six patch slots. A page saved by v1.4+ firmware holds an ATPB container
+    // header at page + 0x40 (gazette contracts/patchbin/pageimage.lua). v1.3.2
+    // cannot read those, so flashing it over them leaves the instrument looking
+    // like it has no patches, and blocks Foam's update until it is factory reset.
+    const PATCH_SLOT_BASE = 0x08140000;
+    const PATCH_SLOT_STRIDE = 0x20000;
+    const PATCH_SLOT_COUNT = 6;
+    const ATPB_HEADER_OFFSET = 0x40;
+    const ATPB_MAGIC = [0x41, 0x54, 0x50, 0x42]; // "ATPB"
+
+    // Returns null when Clerk may flash, or the reason it must not. Checked on
+    // the instrument itself, so it holds even when Clerk never heard ^^version
+    // (the instrument was already in its bootloader, or the reply was lost).
+    // A failed read does not block: older units may not serve one, and they are
+    // exactly the units Clerk is for.
+    dfuse.Device.prototype.clerkFlashRefusal = async function() {
+        const installed = await this.readFlash(FIRMWARE_VERSION_ADDRESS, 36);
+        const installedVersion = installed ? readVersionAt(installed, 0) : null;
+        if (installedVersion && typeof botanist !== "undefined"
+            && botanist.isBeyondClerkFirmware(installedVersion)) {
+            return botanist.clerkInstalledTooNewMessage(installedVersion);
+        }
+        const atpbSlots = [];
+        for (let slot = 0; slot < PATCH_SLOT_COUNT; slot++) {
+            const head = await this.readFlash(
+                PATCH_SLOT_BASE + slot * PATCH_SLOT_STRIDE + ATPB_HEADER_OFFSET, 4);
+            if (head && ATPB_MAGIC.every((b, i) => head[i] === b)) {
+                atpbSlots.push(slot);
+            }
+        }
+        if (atpbSlots.length > 0 && typeof botanist !== "undefined") {
+            return botanist.clerkNewPatchesMessage(atpbSlots);
+        }
+        return null;
+    };
+
 dfuse.Device.prototype.do_download = async function(xfer_size, data, manifestationTolerant, modernBootloader) {
     if (!this.memoryInfo || !this.memoryInfo.segments) {
         throw "No memory map available";
@@ -361,6 +421,13 @@ dfuse.Device.prototype.do_download = async function(xfer_size, data, manifestati
     if (fileVersion && typeof botanist !== "undefined"
         && botanist.isBeyondClerkFirmware(fileVersion)) {
         throw botanist.clerkFirmwareRejectedMessage(fileVersion);
+    }
+
+    // Before anything is erased: never put Clerk's firmware over an instrument
+    // that already has v1.4+ firmware or v1.4+ patches on it.
+    const refusal = await this.clerkFlashRefusal();
+    if (refusal) {
+        throw refusal;
     }
 
     // check if the provided firmware file matches the modernBootloader flag
